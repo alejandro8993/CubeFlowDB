@@ -1,0 +1,56 @@
+import { Link, Route, Routes } from "react-router-dom";
+import { useAuth } from "./AuthContext";
+import CasePage from "./pages/CasePage";
+import Favorites from "./pages/Favorites";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import MethodPage from "./pages/MethodPage";
+import Puzzle from "./pages/Puzzle";
+
+
+function Logo() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="1" y="1" width="12" height="12" rx="2.5" fill="#0046ad" />
+      <rect x="15" y="1" width="12" height="12" rx="2.5" fill="#ffffff" />
+      <rect x="1" y="15" width="12" height="12" rx="2.5" fill="#b71234" />
+      <rect x="15" y="15" width="12" height="12" rx="2.5" fill="#ffd500" />
+    </svg>
+  );
+}
+
+export default function App() {
+  const { user, logout } = useAuth();
+  return (
+    <>
+      <header>
+        <Link to="/" className="brand">
+          <Logo />
+          <span>CubeFlow</span>
+        </Link>
+        <nav>
+          <Link to="/favoritos">Favoritos y más votados</Link>
+          {user ? (
+            <>
+              <span>{user.name}</span>
+              <button onClick={logout}>Salir</button>
+            </>
+          ) : (
+            <Link to="/login">Entrar</Link>
+          )}
+        </nav>
+      </header>
+      <main>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/cubo/:id" element={<Puzzle />} />
+          <Route path="/metodo/:id" element={<MethodPage />} />
+          <Route path="/caso/:id" element={<CasePage />} />
+          <Route path="/favoritos" element={<Favorites />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="*" element={<Home />} />
+        </Routes>
+      </main>
+    </>
+  );
+}

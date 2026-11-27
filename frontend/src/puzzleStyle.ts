@@ -1,0 +1,150 @@
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+
+// ==== ESTILO COMPARTIDO ====
+// Todo lo visual vive aquí. PuzzlePreview.tsx, CubeViewer.tsx y CaseDiagram.tsx lo importan,
+// así que cualquier cambio de este archivo se aplica a todos.
+
+export const FIT = 0.965;      // tamaño de cada pieza (pyraminx, megaminx, skewb, square-1)
+export const RELIEF = 0.004;   // altura del relieve de las piezas
+export const CUBE_FIT = 0.985; // separación en 2x2, 3x3, 4x4 y 5x5: 1 = sin hueco
+
+// Orden de caras: +x, -x, +y, -y, +z, -z  =  R, L, U, D, F, B
+export const COLORS = [0xd7261e, 0xff7a00, 0xf2f2f0, 0xffd400, 0x00a650, 0x0b5fc4];
+export const DARK = 0x5a5f69; // gris oscuro del cuerpo y los huecos
+export const MASK = 0xa3a8b0; // gris de las piezas que no importan en un caso
+export const MEGA_COLORS = [
+  0xf2f2f0, 0x9a9a9a, 0xd7261e, 0xff7a00, 0x00a650, 0x0b5fc4,
+  0xffd400, 0xf5e6a8, 0x7b3fa0, 0xf48fb1, 0xa8e04a, 0x67c9e6,
+];
+
+// Esquema para los algoritmos: amarillo arriba, verde delante (como en speedcubedb)
+// Orden: R, L, U, D, F, B
+export const ALG_SCHEME = [COLORS[1], COLORS[0], COLORS[3], COLORS[2], COLORS[4], COLORS[5]];
+
+// Colores de los diagramas 2D (letras del JSON de algoritmos)
+export const LETTER_COLORS: Record<string, number> = {
+  Y: COLORS[3], W: COLORS[2], G: COLORS[4], B: COLORS[5], O: COLORS[1], R: COLORS[0], X: MASK,
+};
+export const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
+
+export const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+// Plástico mate tipo stickerless (un material por color, compartido)
+const cache = new Map<number, THREE.MeshStandardMaterial>();
+export function mat(color: number) {
+  let m = cache.get(color);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ color, roughness: 0.92, metalness: 0 });
+    cache.set(color, m);
+  }
+  return m;
+}
+
+// Luces suaves para un acabado mate
+export function addLights(scene: THREE.Scene) {
+  scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+  const key = new THREE.DirectionalLight(0xffffff, 1.8);
+  key.position.set(4, 6, 5);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xdce8ff, 0.6);
+  fill.position.set(-5, -2, 3);
+  scene.add(fill);
+}
+
+// Contorno 2D con las esquinas redondeadas
+export function roundedShape(pts: THREE.Vector2[], frac: number) {
+  const n = pts.length;
+  const start: THREE.Vector2[] = [];
+  const end: THREE.Vector2[] = [];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    const da = pts[(i + n - 1) % n].clone().sub(p);
+    const db = pts[(i + 1) % n].clone().sub(p);
+    const r = Math.min(da.length(), db.length()) * frac;
+    start.push(p.clone().add(da.normalize().multiplyScalar(r)));
+    end.push(p.clone().add(db.normalize().multiplyScalar(r)));
+  }
+  const s = new THREE.Shape();
+  s.moveTo(end[0].x, end[0].y);
+  for (let k = 1; k <= n; k++) {
+    const i = k % n;
+    s.lineTo(start[i].x, start[i].y);
+    s.quadraticCurveTo(pts[i].x, pts[i].y, end[i].x, end[i].y);
+  }
+  return s;
+}
+
+// Pieza de color: polígono plano en 3D con esquinas redondeadas y muy poco relieve
+export function facelet(
+  pts: THREE.Vector3[],
+  color: number,
+  shrink = FIT,
+  frac = 0.25,
+  depth = RELIEF
+) {
+  const c = pts.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(pts.length);
+  const n = pts[1].clone().sub(pts[0]).cross(pts[2].clone().sub(pts[0])).normalize();
+  if (n.dot(c) < 0) n.negate(); // siempre hacia fuera del puzzle
+  const u = pts[0].clone().sub(c).normalize();
+  const w = n.clone().cross(u);
+  const p2 = pts.map((p) => {
+    const d = p.clone().sub(c);
+    return new THREE.Vector2(d.dot(u) * shrink, d.dot(w) * shrink);
+  });
+  const geo = new THREE.ExtrudeGeometry(roundedShape(p2, frac), {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.01,
+    bevelSize: 0.01,
+    bevelOffset: -0.01,
+    bevelSegments: 2,
+    curveSegments: 4,
+  });
+  geo.applyMatrix4(new THREE.Matrix4().makeBasis(u, w, n).setPosition(c));
+  return new THREE.Mesh(geo, mat(color));
+}
+
+// Máscaras: qué pegatinas se pintan en gris para destacar lo que importa en un caso
+// "f2l": la última capa en gris · "oll": de la última capa solo se ve el color de arriba
+// "cross": solo centros y aristas de abajo · "first_layer": solo centros y capa de abajo
+export type Mask = "" | "f2l" | "oll" | "cross" | "first_layer";
+
+function masked(mask: Mask, n: number, x: number, y: number, z: number, face: number) {
+  if (!mask) return false;
+  const m = n - 1;
+  const ext = [x, y, z].filter((v) => v === 0 || v === m).length; // 1 = centro, 2 = arista, 3 = esquina
+  if (mask === "f2l") return y === m;
+  if (mask === "oll") return y === m && face !== 2;
+  if (mask === "cross") return !(ext === 1 || (ext === 2 && y === 0));
+  if (mask === "first_layer") return !(ext === 1 || y === 0);
+  return false;
+}
+
+// Una pieza de un cubo NxNxN (la usan la vista previa y el cubo animado).
+// x, y, z van de 0 a n-1 y son su posición resuelta.
+const cubieGeos = new Map<number, THREE.BufferGeometry>();
+export function makeCubie(
+  n: number, x: number, y: number, z: number,
+  scheme: number[] = COLORS, mask: Mask = ""
+) {
+  const step = 3 / n;
+  const off = (n - 1) / 2;
+  const last = n - 1;
+  let geo = cubieGeos.get(n);
+  if (!geo) {
+    const s = step * CUBE_FIT;
+    geo = new RoundedBoxGeometry(s, s, s, 3, step * 0.12);
+    cubieGeos.set(n, geo);
+  }
+  const dark = mat(DARK);
+  const outer = [x === last, x === 0, y === last, y === 0, z === last, z === 0];
+  const m = new THREE.Mesh(
+    geo,
+    outer.map((o, face) =>
+      !o ? dark : mat(masked(mask, n, x, y, z, face) ? MASK : scheme[face])
+    )
+  );
+  m.position.set((x - off) * step, (y - off) * step, (z - off) * step);
+  return m;
+}

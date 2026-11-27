@@ -1,0 +1,104 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; }
+body { margin: 0; background: #000; color: #eee; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid #222; flex-wrap: wrap; }
+header nav { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+a { color: #8ab4ff; text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; color: #fff; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+button, select { background: #1f1f1f; color: #eee; border: 1px solid #333; border-radius: 8px; padding: 8px 14px; cursor: pointer; font: inherit; }
+button:hover { background: #2a2a2a; }
+button.primary { background: #2f5fd0; border-color: #2f5fd0; color: #fff; }
+button.primary:hover { background: #3a6ce0; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.muted { color: #8a8f98; }
+.small { font-size: 0.85rem; }
+.error { color: #ff6b6b; }
+.title { margin: 0 0 4px; }
+.crumb { display: inline-block; margin-bottom: 12px; }
+
+/* Inicio: tarjetas de puzzles */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 20px; }
+.card { display: block; padding: 12px; border: 1px solid #222; border-radius: 16px; color: #eee; background: #000; transition: border-color 0.2s, transform 0.2s; }
+.card:hover { border-color: #5b8def; transform: translateY(-2px); }
+.card h3 { margin: 8px 0 4px; }
+.card p { margin: 0; color: #8a8f98; font-size: 0.9rem; }
+.preview { width: 100%; height: 200px; }
+
+/* Página de un puzzle: métodos */
+.puzzle-head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.puzzle-thumb { width: 120px; flex-shrink: 0; }
+.puzzle-thumb .preview { height: 110px; }
+.method { margin-top: 28px; }
+.method h2 { margin-bottom: 2px; }
+.set-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+.set-card { display: block; padding: 14px 16px; border: 1px solid #262626; border-radius: 12px; background: #121214; color: #eee; transition: border-color 0.2s; }
+.set-card:hover { border-color: #5b8def; }
+.set-card h3 { margin: 0 0 6px; }
+.set-card p { margin: 0 0 10px; color: #8a8f98; font-size: 0.9rem; }
+.badge { font-size: 0.8rem; background: #1e2a44; color: #9dbcff; padding: 3px 8px; border-radius: 999px; }
+
+/* Métodos de un puzzle */
+.method-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 20px; }
+.method-card { display: flex; flex-direction: column; gap: 8px; padding: 18px; border: 1px solid #262626; border-radius: 14px; background: #0d0d0f; color: #eee; transition: border-color 0.2s, transform 0.2s; }
+.method-card:hover { border-color: #5b8def; transform: translateY(-2px); }
+.method-card h2 { margin: 0; font-size: 1.35rem; }
+.method-card p { margin: 0; color: #8a8f98; font-size: 0.92rem; flex: 1; }
+.method-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Pestañas de pasos (Cross, F2L, OLL, PLL) */
+.tabs { display: flex; gap: 4px; margin: 18px 0 14px; border-bottom: 1px solid #262626; overflow-x: auto; }
+.tab { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 16px; font-weight: 600; color: #8a8f98; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.tab:hover { background: none; color: #eee; }
+.tab.on { color: #fff; border-bottom-color: #5b8def; }
+.tab-count { font-size: 0.75rem; font-weight: 500; background: #1a1a1d; color: #8a8f98; padding: 2px 7px; border-radius: 999px; }
+.tab.on .tab-count { background: #1e2a44; color: #9dbcff; }
+
+/* Lista de casos */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
+.chip { padding: 5px 12px; border-radius: 999px; font-size: 0.9rem; }
+.chip.on { background: #2f5fd0; border-color: #2f5fd0; color: #fff; }
+.search { width: 100%; max-width: 320px; padding: 9px 12px; border-radius: 8px; border: 1px solid #333; background: #151515; color: #eee; margin-bottom: 8px; box-sizing: border-box; }
+.group-title { margin: 22px 0 8px; font-size: 1.1rem; }
+.case-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.case-card { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid #262626; border-radius: 12px; background: #121214; color: #eee; transition: border-color 0.2s; min-width: 0; }
+.case-card:hover { border-color: #5b8def; }
+.case-card svg { flex-shrink: 0; }
+.case-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.alg-small { font-size: 0.82rem; color: #cfd3da; word-break: break-word; }
+.auf { color: #7d8490; }
+
+/* Página de un caso */
+.case-nav { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.case-nav span { display: flex; gap: 16px; }
+.case-head { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+.case-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+@media (max-width: 800px) { .case-layout { grid-template-columns: 1fr; } }
+.case-layout h2 { margin: 0 0 4px; }
+.viewer .cube { width: 100%; height: 360px; cursor: grab; background: #000; border: 1px solid #222; border-radius: 16px; overflow: hidden; }
+.moves { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.mv { padding: 3px 8px; font-family: ui-monospace, Menlo, monospace; font-size: 0.9rem; border-radius: 6px; }
+.mv.done { background: #1e2a44; border-color: #2f5fd0; color: #9dbcff; }
+.mv.next { border-color: #8ab4ff; }
+.controls { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.alg-list { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.alg-list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #262626; border-radius: 10px; background: #121214; }
+.alg-list li.active { border-color: #5b8def; }
+.alg-text { flex: 1; text-align: left; background: none; border: none; padding: 4px; font-family: ui-monospace, Menlo, monospace; font-size: 0.95rem; color: #eee; }
+.alg-text:hover { background: none; color: #fff; }
+.alg-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.vote { min-width: 56px; font-size: 0.85rem; }
+.vote.on { background: #1e2a44; border-color: #2f5fd0; color: #9dbcff; }
+.star { font-size: 1.05rem; padding: 4px 10px; color: #8a8f98; }
+.star.on { color: #ffd400; border-color: #6b5a00; }
+
+/* Favoritos */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+@media (max-width: 800px) { .two-col { grid-template-columns: 1fr; } }
+.fav-row { display: flex; gap: 12px; align-items: center; padding: 8px; border-bottom: 1px solid #1f1f1f; color: #eee; }
+.fav-row:hover { background: #121214; }
+.fav-row div { display: flex; flex-direction: column; gap: 4px; }
+
+/* Login */
+.auth { display: flex; flex-direction: column; gap: 10px; max-width: 320px; margin: 40px auto; }
+.auth input { padding: 10px; border-radius: 8px; border: 1px solid #333; background: #151515; color: #eee; }
+.link { background: none; border: none; color: #8ab4ff; }

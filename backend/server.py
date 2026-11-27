@@ -1,0 +1,279 @@
+import json
+import os
+import uuid
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import bcrypt
+import jwt
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from motor.motor_asyncio import AsyncIOMotorClient
+from pydantic import BaseModel, EmailStr, Field
+
+SECRET = os.environ["JWT_SECRET"]
+client = AsyncIOMotorClient(os.environ["MONGO_URL"])
+db = client[os.environ.get("DB_NAME", "cubeflow")]
+
+# ---------- Base de datos de algoritmos (fija, se lee del JSON) ----------
+DATA = json.loads((Path(__file__).parent / "algorithms.json").read_text(encoding="utf-8"))
+METHODS = DATA["methods"]
+SETS = {s["id"]: s for s in DATA["sets"]}
+CASES = {c["id"]: c for c in DATA["cases"]}
+CASES_BY_SET: dict[str, list[dict]] = {}
+for c in DATA["cases"]:
+    CASES_BY_SET.setdefault(c["set"], []).append(c)
+ALG_CASE = {a["id"]: c["id"] for c in DATA["cases"] for a in c["algs"]}
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    await db.users.create_index("email", unique=True)
+    await db.votes.create_index([("user_id", 1), ("alg_id", 1)], unique=True)
+    await db.votes.create_index("set_id")
+    await db.votes.create_index("case_id")
+    await db.favorites.create_index([("user_id", 1), ("case_id", 1)], unique=True)
+    yield
+
+
+app = FastAPI(title="CubeFlow API", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+api = APIRouter(prefix="/api")
+bearer = HTTPBearer(auto_error=False)
+
+
+# ---------- Usuarios ----------
+class RegisterIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class FavoriteIn(BaseModel):
+    alg_id: str | None = None
+
+
+def make_token(uid: str) -> str:
+    exp = datetime.now(timezone.utc) + timedelta(days=7)
+    return jwt.encode({"sub": uid, "exp": exp}, SECRET, algorithm="HS256")
+
+
+async def optional_user(cred: HTTPAuthorizationCredentials | None = Depends(bearer)):
+    if not cred:
+        return None
+    try:
+        uid = jwt.decode(cred.credentials, SECRET, algorithms=["HS256"])["sub"]
+    except jwt.PyJWTError:
+        return None
+    return await db.users.find_one({"id": uid}, {"_id": 0, "password_hash": 0})
+
+
+async def current_user(user: dict | None = Depends(optional_user)):
+    if not user:
+        raise HTTPException(401, "Inicia sesión para hacer esto")
+    return user
+
+
+def public(u: dict) -> dict:
+    return {"id": u["id"], "email": u["email"], "name": u["name"]}
+
+
+@api.get("/health")
+async def health():
+    return {"ok": True}
+
+
+@api.post("/auth/register")
+async def register(data: RegisterIn):
+    email = data.email.lower()
+    if await db.users.find_one({"email": email}):
+        raise HTTPException(409, "Ese email ya está registrado")
+    user = {
+        "id": str(uuid.uuid4()),
+        "name": data.name,
+        "email": email,
+        "password_hash": bcrypt.hashpw(data.password.encode(), bcrypt.gensalt()).decode(),
+    }
+    await db.users.insert_one(user.copy())
+    return {"token": make_token(user["id"]), "user": public(user)}
+
+
+@api.post("/auth/login")
+async def login(data: LoginIn):
+    user = await db.users.find_one({"email": data.email.lower()}, {"_id": 0})
+    if not user or not bcrypt.checkpw(data.password.encode(), user["password_hash"].encode()):
+        raise HTTPException(401, "Email o contraseña incorrectos")
+    return {"token": make_token(user["id"]), "user": public(user)}
+
+
+@api.get("/auth/me")
+async def me(user: dict = Depends(current_user)):
+    return public(user)
+
+
+# ---------- Votos y favoritos ----------
+async def vote_counts(**match) -> dict[str, int]:
+    rows = await db.votes.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$alg_id", "n": {"$sum": 1}}},
+    ]).to_list(None)
+    return {r["_id"]: r["n"] for r in rows}
+
+
+def ranked(case: dict, counts: dict[str, int]) -> list[dict]:
+    """Algoritmos ordenados por votos; a igualdad, por el orden de la base de datos (de más a menos usado)."""
+    algs = [dict(a, votes=counts.get(a["id"], 0), rank=i) for i, a in enumerate(case["algs"])]
+    return sorted(algs, key=lambda a: (-a["votes"], a["rank"]))
+
+
+def summary(case: dict, counts: dict[str, int], fav_alg: str | None = None) -> dict:
+    algs = ranked(case, counts)
+    fav = next((a for a in case["algs"] if a["id"] == fav_alg), None)
+    top = algs[0] if algs else None
+    return {
+        "id": case["id"], "name": case["name"], "group": case["group"], "diagram": case["diagram"],
+        "top": top and {"id": top["id"], "moves": top["moves"], "pre": top["pre"], "votes": top["votes"]},
+        "favorite": fav and {"id": fav["id"], "moves": fav["moves"], "pre": fav["pre"]},
+        "nalgs": len(case["algs"]),
+    }
+
+
+def method_info(m: dict) -> dict:
+    sets = [{k: SETS[s][k] for k in ("id", "name", "description", "count", "groups")} for s in m["sets"]]
+    alone = sum(1 for x in METHODS if x["puzzle"] == m["puzzle"]) == 1  # único método del cubo
+    return {**{k: m[k] for k in ("id", "name", "description", "puzzle")}, "sets": sets, "alone": alone}
+
+
+@api.get("/puzzles/{puzzle}")
+async def puzzle_methods(puzzle: str):
+    return [method_info(m) for m in METHODS if m["puzzle"] == puzzle]
+
+
+@api.get("/methods/{method_id}")
+async def method_detail(method_id: str):
+    m = next((m for m in METHODS if m["id"] == method_id), None)
+    if not m:
+        raise HTTPException(404, "Método no encontrado")
+    return method_info(m)
+
+
+@api.get("/sets/{set_id}")
+async def set_detail(set_id: str, group: str | None = None, user: dict | None = Depends(optional_user)):
+    s = SETS.get(set_id)
+    if not s:
+        raise HTTPException(404, "Grupo de casos no encontrado")
+    cases = [c for c in CASES_BY_SET.get(set_id, []) if not group or c["group"] == group]
+    counts = await vote_counts(set_id=set_id)
+    favs = {}
+    if user:
+        async for f in db.favorites.find({"user_id": user["id"], "set_id": set_id}):
+            favs[f["case_id"]] = f["alg_id"]
+    return {"set": s, "cases": [summary(c, counts, favs.get(c["id"])) for c in cases]}
+
+
+@api.get("/cases/{case_id}")
+async def case_detail(case_id: str, user: dict | None = Depends(optional_user)):
+    c = CASES.get(case_id)
+    if not c:
+        raise HTTPException(404, "Caso no encontrado")
+    counts = await vote_counts(case_id=case_id)
+    voted, fav = set(), None
+    if user:
+        async for v in db.votes.find({"user_id": user["id"], "case_id": case_id}):
+            voted.add(v["alg_id"])
+        f = await db.favorites.find_one({"user_id": user["id"], "case_id": case_id})
+        fav = f and f["alg_id"]
+    siblings = CASES_BY_SET[c["set"]]
+    i = siblings.index(c)
+    return {
+        **{k: c[k] for k in ("id", "name", "group", "description", "setup", "n", "mask", "diagram")},
+        "set": {k: SETS[c["set"]][k] for k in ("id", "name", "puzzle", "method")},
+        "algs": [dict(a, voted=a["id"] in voted) for a in ranked(c, counts)],
+        "favorite": fav,
+        "prev": siblings[i - 1]["id"] if i > 0 else None,
+        "next": siblings[i + 1]["id"] if i + 1 < len(siblings) else None,
+    }
+
+
+@api.post("/algs/{alg_id}/vote")
+async def toggle_vote(alg_id: str, user: dict = Depends(current_user)):
+    case_id = ALG_CASE.get(alg_id)
+    if not case_id:
+        raise HTTPException(404, "Algoritmo no encontrado")
+    q = {"user_id": user["id"], "alg_id": alg_id}
+    if await db.votes.find_one(q):
+        await db.votes.delete_one(q)
+        voted = False
+    else:
+        await db.votes.insert_one({**q, "case_id": case_id, "set_id": CASES[case_id]["set"],
+                                   "at": datetime.now(timezone.utc)})
+        voted = True
+    return {"voted": voted, "votes": await db.votes.count_documents({"alg_id": alg_id})}
+
+
+@api.put("/cases/{case_id}/favorite")
+async def set_favorite(case_id: str, data: FavoriteIn, user: dict = Depends(current_user)):
+    c = CASES.get(case_id)
+    if not c:
+        raise HTTPException(404, "Caso no encontrado")
+    q = {"user_id": user["id"], "case_id": case_id}
+    if data.alg_id is None:
+        await db.favorites.delete_one(q)
+        return {"favorite": None}
+    if ALG_CASE.get(data.alg_id) != case_id:
+        raise HTTPException(400, "Ese algoritmo no es de este caso")
+    await db.favorites.update_one(q, {"$set": {"alg_id": data.alg_id, "set_id": c["set"]}}, upsert=True)
+    return {"favorite": data.alg_id}
+
+
+@api.get("/favorites")
+async def favorites(user: dict = Depends(current_user)):
+    out = []
+    async for f in db.favorites.find({"user_id": user["id"]}):
+        c = CASES.get(f["case_id"])
+        if not c:
+            continue
+        alg = next((a for a in c["algs"] if a["id"] == f["alg_id"]), None)
+        out.append({"case": summary(c, {}, f["alg_id"]), "set": SETS[c["set"]]["name"],
+                    "puzzle": SETS[c["set"]]["puzzle"], "alg": alg})
+    order = {c["id"]: i for i, c in enumerate(DATA["cases"])}
+    out.sort(key=lambda x: order[x["case"]["id"]])
+    return out
+
+
+@api.get("/top")
+async def most_voted(set_id: str | None = None, limit: int = 30):
+    match = {"set_id": set_id} if set_id else {}
+    rows = await db.votes.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$alg_id", "n": {"$sum": 1}}},
+        {"$sort": {"n": -1}},
+        {"$limit": min(limit, 100)},
+    ]).to_list(None)
+    out = []
+    for r in rows:
+        c = CASES.get(ALG_CASE.get(r["_id"], ""))
+        if not c:
+            continue
+        alg = next(a for a in c["algs"] if a["id"] == r["_id"])
+        out.append({"case": summary(c, {}), "set": SETS[c["set"]]["name"], "alg": alg, "votes": r["n"]})
+    return out
+
+
+app.include_router(api)

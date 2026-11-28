@@ -31,7 +31,9 @@ CASES_BY_SET: dict[str, list[dict]] = {}
 for c in DATA["cases"]:
     CASES_BY_SET.setdefault(c["set"], []).append(c)
 ALG_CASE = {a["id"]: c["id"] for c in DATA["cases"] for a in c["algs"]}
-
+# Orden de los casos: método → paso → caso (para listar y exportar favoritos)
+_SET_POS = {s: (mi, si) for mi, m in enumerate(METHODS) for si, s in enumerate(m["sets"])}
+CASE_ORDER = {c["id"]: (*_SET_POS.get(c["set"], (99, 99)), i) for i, c in enumerate(DATA["cases"])}
 
 async def create_indexes():
     try:
@@ -265,10 +267,11 @@ async def favorites(user: dict = Depends(current_user)):
         if not c:
             continue
         alg = next((a for a in c["algs"] if a["id"] == f["alg_id"]), None)
+        method = next((m for m in METHODS if c["set"] in m["sets"]), None)
         out.append({"case": summary(c, {}, f["alg_id"]), "set": SETS[c["set"]]["name"],
-                    "puzzle": SETS[c["set"]]["puzzle"], "alg": alg})
-    order = {c["id"]: i for i, c in enumerate(DATA["cases"])}
-    out.sort(key=lambda x: order[x["case"]["id"]])
+                    "puzzle": SETS[c["set"]]["puzzle"], "method": method["name"] if method else "",
+                    "order": CASE_ORDER[c["id"]], "alg": alg})
+    out.sort(key=lambda x: x["order"])
     return out
 
 

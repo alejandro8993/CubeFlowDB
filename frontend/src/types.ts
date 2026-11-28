@@ -15,3 +15,6 @@ export interface CaseDetail {
   set: { id: string; name: string; puzzle: string; method: string };
   algs: Alg[]; favorite: string | null; prev: string | null; next: string | null;
 }
+export interface FavItem {
+  case: CaseSummary; set: string; puzzle: string; method: string; order: number[]; alg: AlgRef;
+}

@@ -102,3 +102,5 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .auth { display: flex; flex-direction: column; gap: 10px; max-width: 320px; margin: 40px auto; }
 .auth input { padding: 10px; border-radius: 8px; border: 1px solid #333; background: #151515; color: #eee; }
 .link { background: none; border: none; color: #8ab4ff; }
+.fav-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+button:disabled { opacity: 0.6; cursor: wait; }

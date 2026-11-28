@@ -37,7 +37,7 @@ function Top({ d, size }: { d: Diagram; size: number }) {
       )
     );
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img">
       <rect x={o - s * 0.02} y={o - s * 0.02} width={n * s + s * 0.04} height={n * s + s * 0.04} rx={r * 1.4} fill={hex(DARK)} />
       {cells}
       {side(d.b, "b", true, 0)}

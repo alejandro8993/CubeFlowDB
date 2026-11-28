@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: cubeflowdb-api
+    runtime: python
+    region: frankfurt
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DB_NAME
+        value: cubeflow
+      - key: CORS_ORIGINS
+        value: https://www.cubeflowdb.com,https://cubeflowdb.com,capacitor://localhost,https://localhost
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URL
+        sync: false

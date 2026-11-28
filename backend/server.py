@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import uuid
@@ -32,15 +33,22 @@ for c in DATA["cases"]:
 ALG_CASE = {a["id"]: c["id"] for c in DATA["cases"] for a in c["algs"]}
 
 
+async def create_indexes():
+    try:
+        await db.users.create_index("email", unique=True)
+        await db.votes.create_index([("user_id", 1), ("alg_id", 1)], unique=True)
+        await db.votes.create_index("set_id")
+        await db.votes.create_index("case_id")
+        await db.favorites.create_index([("user_id", 1), ("case_id", 1)], unique=True)
+        print("MongoDB conectado e índices listos", flush=True)
+    except Exception as e:
+        print("ERROR conectando con MongoDB:", e, flush=True)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    await db.users.create_index("email", unique=True)
-    await db.votes.create_index([("user_id", 1), ("alg_id", 1)], unique=True)
-    await db.votes.create_index("set_id")
-    await db.votes.create_index("case_id")
-    await db.favorites.create_index([("user_id", 1), ("case_id", 1)], unique=True)
+    asyncio.create_task(create_indexes())  # no bloquea el arranque
     yield
-
 
 app = FastAPI(title="CubeFlow API", lifespan=lifespan)
 app.add_middleware(
@@ -98,6 +106,13 @@ def public(u: dict) -> dict:
 async def health():
     return {"ok": True}
 
+@api.get("/health/db")
+async def health_db():
+    try:
+        await client.admin.command("ping")
+        return {"db": "ok"}
+    except Exception as e:
+        return {"db": "error", "detail": str(e)[:300]}
 
 @api.post("/auth/register")
 async def register(data: RegisterIn):

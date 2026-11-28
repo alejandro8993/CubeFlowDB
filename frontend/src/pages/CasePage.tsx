@@ -4,12 +4,14 @@ import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import CaseDiagram from "../CaseDiagram";
 import CubeViewer from "../CubeViewer";
+import { useI18n } from "../i18n";
 import type { Alg, CaseDetail } from "../types";
 
 export default function CasePage() {
   const { id } = useParams();
   const { user } = useAuth();
   const nav = useNavigate();
+  const { t, td } = useI18n();
   const [c, setC] = useState<CaseDetail | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -25,8 +27,8 @@ export default function CasePage() {
       .catch((e) => setError(e.message));
   }, [id, user]);
 
-  if (error) return <p className="error">{error}</p>;
-  if (!c) return <p className="muted">Cargando…</p>;
+  if (error) return <p className="error">{td(error)}</p>;
+  if (!c) return <p className="muted">{t("loading")}</p>;
 
   const alg = c.algs.find((a) => a.id === sel) ?? c.algs[0];
   const play = alg ? `${alg.pre} ${alg.moves} ${alg.post}`.trim() : "";
@@ -59,17 +61,17 @@ export default function CasePage() {
   return (
     <>
       <div className="case-nav">
-        <Link to={`/metodo/${c.set.method}?tab=${c.set.id}`} className="crumb">← {c.set.name}</Link>
+        <Link to={`/metodo/${c.set.method}?tab=${c.set.id}`} className="crumb">← {td(c.set.name)}</Link>
         <span>
-          {c.prev && <Link to={`/caso/${c.prev}`}>‹ Anterior</Link>}
-          {c.next && <Link to={`/caso/${c.next}`}>Siguiente ›</Link>}
+          {c.prev && <Link to={`/caso/${c.prev}`}>{t("case.prev")}</Link>}
+          {c.next && <Link to={`/caso/${c.next}`}>{t("case.next")}</Link>}
         </span>
       </div>
       <div className="case-head">
         <CaseDiagram d={c.diagram} size={c.diagram.arrows ? 150 : 110} />
         <div>
-          <h1 className="title">{c.name}</h1>
-          <p className="muted">{c.group}{c.description ? ` · ${c.description}` : ""}</p>
+          <h1 className="title">{td(c.name)}</h1>
+          <p className="muted">{td(c.group)}{c.description ? ` · ${td(c.description)}` : ""}</p>
         </div>
       </div>
 
@@ -78,19 +80,19 @@ export default function CasePage() {
           {alg ? (
             <CubeViewer n={c.n} setup={c.setup} alg={play} mask={c.mask} />
           ) : (
-            <p className="muted">Este caso aún no tiene algoritmos.</p>
+            <p className="muted">{t("case.noAlgs")}</p>
           )}
-          <p className="muted small">Arrastra el cubo para girarlo. Amarillo arriba, verde delante.</p>
+          <p className="muted small">{t("case.drag")}</p>
         </div>
 
         <div>
-          <h2>Algoritmos <span className="muted">({c.algs.length})</span></h2>
-          <p className="muted small">Ordenados por votos de la comunidad; a igualdad, de más a menos usados.</p>
-          {!user && <p className="muted small"><Link to="/login">Inicia sesión</Link> para votar y guardar tu favorito.</p>}
+          <h2>{t("case.algs")} <span className="muted">({c.algs.length})</span></h2>
+          <p className="muted small">{t("case.sorted")}</p>
+          {!user && <p className="muted small"><Link to="/login">{t("case.login")}</Link>{t("case.loginRest")}</p>}
           <ol className="alg-list">
             {c.algs.map((a) => (
               <li key={a.id} className={a.id === alg?.id ? "active" : ""}>
-                <button className="alg-text" onClick={() => setSel(a.id)} title="Ver en el cubo">
+                <button className="alg-text" onClick={() => setSel(a.id)} title={t("case.show")}>
                   {a.pre && <span className="auf">({a.pre}) </span>}
                   {a.moves}
                 </button>
@@ -98,14 +100,14 @@ export default function CasePage() {
                   <button
                     className={"vote" + (a.voted ? " on" : "")}
                     onClick={() => vote(a)}
-                    title={a.voted ? "Quitar voto" : "Votar"}
+                    title={a.voted ? t("case.unvote") : t("case.vote")}
                   >
                     ▲ {a.votes}
                   </button>
                   <button
                     className={"star" + (c.favorite === a.id ? " on" : "")}
                     onClick={() => favorite(a)}
-                    title={c.favorite === a.id ? "Quitar de favoritos" : "Marcar como favorito"}
+                    title={c.favorite === a.id ? t("case.unfav") : t("case.fav")}
                   >
                     {c.favorite === a.id ? "★" : "☆"}
                   </button>

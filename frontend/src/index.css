@@ -2,6 +2,11 @@
 body { margin: 0; background: #000; color: #eee; }
 header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid #222; flex-wrap: wrap; }
 header nav { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.lang { display: flex; }
+.lang button { padding: 4px 10px; font-size: 0.8rem; font-weight: 600; color: #8a8f98; }
+.lang button:first-child { border-radius: 8px 0 0 8px; }
+.lang button:last-child { border-radius: 0 8px 8px 0; border-left: none; }
+.lang button.on { background: #2f5fd0; border-color: #2f5fd0; color: #fff; }
 a { color: #8ab4ff; text-decoration: none; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; color: #fff; }
 main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
@@ -92,8 +97,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .star.on { color: #ffd400; border-color: #6b5a00; }
 
 /* Favoritos */
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
-@media (max-width: 800px) { .two-col { grid-template-columns: 1fr; } }
+.favorites { max-width: 760px; }
 .fav-row { display: flex; gap: 12px; align-items: center; padding: 8px; border-bottom: 1px solid #1f1f1f; color: #eee; }
 .fav-row:hover { background: #121214; }
 .fav-row div { display: flex; flex-direction: column; gap: 4px; }

@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useI18n } from "../i18n";
 import PuzzlePreview from "../PuzzlePreview";
 import { PUZZLES, type Puzzle } from "../puzzles";
 
 function Card({ p }: { p: Puzzle }) {
   const [hover, setHover] = useState(false);
+  const { td } = useI18n();
   return (
     <Link
       to={`/cubo/${p.id}`}
@@ -14,16 +16,17 @@ function Card({ p }: { p: Puzzle }) {
     >
       <PuzzlePreview id={p.id} hover={hover} />
       <h3>{p.name}</h3>
-      <p>{p.description}</p>
+      <p>{td(p.description)}</p>
     </Link>
   );
 }
 
 export default function Home() {
+  const { t } = useI18n();
   return (
     <>
-      <h1 className="title">Elige tu cubo</h1>
-      <p className="muted">Selecciona un puzzle para aprender a resolverlo.</p>
+      <h1 className="title">{t("home.title")}</h1>
+      <p className="muted">{t("home.sub")}</p>
       <div className="grid">
         {PUZZLES.map((p) => (
           <Card key={p.id} p={p} />

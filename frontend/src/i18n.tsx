@@ -1,0 +1,286 @@
+// Idiomas de la web: español (original) e inglés.
+// - t(clave): textos de la interfaz.
+// - td(texto): traduce los textos que vienen de la base de datos (escritos en español).
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+
+export type Lang = "es" | "en";
+export const LANGS: Lang[] = ["es", "en"];
+
+const UI = {
+  "nav.favorites": ["Favoritos", "Favorites"],
+  "nav.logout": ["Salir", "Log out"],
+  "nav.login": ["Entrar", "Log in"],
+  "lang.label": ["Idioma", "Language"],
+  "loading": ["Cargando…", "Loading…"],
+  "back": ["← Volver", "← Back"],
+  "allPuzzles": ["Todos los cubos", "All puzzles"],
+  "home.title": ["Elige tu cubo", "Choose your puzzle"],
+  "home.sub": ["Selecciona un puzzle para aprender a resolverlo.", "Pick a puzzle to learn how to solve it."],
+  "puzzle.notFound": ["Cubo no encontrado.", "Puzzle not found."],
+  "puzzle.pick": ["Elige un método.", "Choose a method."],
+  "puzzle.soon": ["Los algoritmos de este puzzle estarán disponibles próximamente.", "Algorithms for this puzzle are coming soon."],
+  "cases": ["{n} casos", "{n} cases"],
+  "algs1": ["1 algoritmo", "1 algorithm"],
+  "algsN": ["{n} algoritmos", "{n} algorithms"],
+  "votes1": ["1 voto", "1 vote"],
+  "votesN": ["{n} votos", "{n} votes"],
+  "set.all": ["Todos", "All"],
+  "set.search": ["Buscar caso…", "Search case…"],
+  "set.yourFav": ["Tu favorito", "Your favorite"],
+  "case.prev": ["‹ Anterior", "‹ Previous"],
+  "case.next": ["Siguiente ›", "Next ›"],
+  "case.noAlgs": ["Este caso aún no tiene algoritmos.", "This case has no algorithms yet."],
+  "case.drag": ["Arrastra el cubo para girarlo. Amarillo arriba, verde delante.", "Drag the cube to rotate it. Yellow on top, green in front."],
+  "case.algs": ["Algoritmos", "Algorithms"],
+  "case.sorted": ["Ordenados por votos de la comunidad; a igualdad, de más a menos usados.", "Sorted by community votes; ties go from most to least used."],
+  "case.login": ["Inicia sesión", "Log in"],
+  "case.loginRest": [" para votar y guardar tu favorito.", " to vote and save your favorite."],
+  "case.show": ["Ver en el cubo", "Show on the cube"],
+  "case.vote": ["Votar", "Vote"],
+  "case.unvote": ["Quitar voto", "Remove vote"],
+  "case.fav": ["Marcar como favorito", "Mark as favorite"],
+  "case.unfav": ["Quitar de favoritos", "Remove from favorites"],
+  "fav.title": ["Mis favoritos", "My favorites"],
+  "fav.pdf": ["⬇ Descargar PDF", "⬇ Download PDF"],
+  "fav.pdfBusy": ["Creando PDF…", "Creating PDF…"],
+  "fav.pdfError": ["No se pudo crear el PDF", "Could not create the PDF"],
+  "fav.loginRest": [" para guardar tu algoritmo favorito de cada caso.", " to save your favorite algorithm for each case."],
+  "fav.empty": ["Aún no tienes favoritos. Pulsa ☆ junto a un algoritmo para guardarlo.", "You have no favorites yet. Tap ☆ next to an algorithm to save it."],
+  "login.title": ["Iniciar sesión", "Log in"],
+  "login.submit": ["Entrar", "Log in"],
+  "login.toRegister": ["¿No tienes cuenta? Regístrate", "No account? Sign up"],
+  "register.title": ["Crear cuenta", "Create account"],
+  "register.submit": ["Registrarme", "Sign up"],
+  "register.toLogin": ["Ya tengo cuenta", "I already have an account"],
+  "form.name": ["Nombre", "Name"],
+  "form.email": ["Email", "Email"],
+  "form.password": ["Contraseña (mín. 8)", "Password (min. 8)"],
+  "error": ["Error", "Error"],
+  "viewer.start": ["Al principio", "To start"],
+  "viewer.back": ["Atrás", "Back"],
+  "viewer.fwd": ["Adelante", "Forward"],
+  "viewer.end": ["Al final", "To end"],
+  "viewer.play": ["▶ Reproducir", "▶ Play"],
+  "viewer.pause": ["⏸ Pausa", "⏸ Pause"],
+  "viewer.speed": ["Velocidad", "Speed"],
+  "viewer.half": ["0,5×", "0.5×"],
+  "pdf.title": ["CubeFlow · Mis algoritmos favoritos", "CubeFlow · My favorite algorithms"],
+  "pdf.file": ["cubeflow-favoritos.pdf", "cubeflow-favorites.pdf"],
+  "pdf.diagramError": ["No se pudo dibujar un diagrama", "Could not draw a diagram"],
+} satisfies Record<string, [string, string]>;
+
+export type Key = keyof typeof UI;
+export type TFn = (key: Key, vars?: Record<string, string | number>) => string;
+
+// Textos de la base de datos (puzzles, métodos, pasos, grupos, casos y errores del servidor)
+const DATA_EN: Record<string, string> = {
+  // Puzzles
+  "El cubo de bolsillo, con 2 capas.": "The pocket cube, with 2 layers.",
+  "El cubo de Rubik clásico.": "The classic Rubik's Cube.",
+  "Cubo Revenge, con paridades.": "Rubik's Revenge, with parities.",
+  "Professor's Cube, con centros móviles.": "Professor's Cube, with movable centers.",
+  "Tetraedro de cuatro caras.": "Four-faced tetrahedron.",
+  "Dodecaedro de doce caras.": "Twelve-faced dodecahedron.",
+  "Cubo con giros en diagonal.": "A cube that turns on its diagonals.",
+  "El cubo que cambia de forma.": "The shape-shifting cube.",
+  // Métodos
+  "Principiantes": "Beginner",
+  "Paridades": "Parities",
+  "Cara de abajo, OLL y PBL. El método más usado para empezar en 2x2 a velocidad.":
+    "Bottom face, OLL and PBL. The most popular method to start speedsolving the 2x2.",
+  "Primera capa y después toda la última capa en un algoritmo.":
+    "First layer, then the whole last layer in one algorithm.",
+  "Resuelve el cubo desde una cara con las esquinas de abajo adyacentes intercambiadas.":
+    "Solves the cube from one face with two adjacent bottom corners swapped.",
+  "Resuelve el cubo desde una cara con las esquinas de abajo diagonales intercambiadas.":
+    "Solves the cube from one face with two diagonal bottom corners swapped.",
+  "El método por capas para aprender a resolver el cubo.": "The layer-by-layer method to learn how to solve the cube.",
+  "Cross, F2L, OLL y PLL. El método más usado en speedcubing.": "Cross, F2L, OLL and PLL. The most popular speedcubing method.",
+  "Toda la última capa en un paso (3.915 casos).": "The whole last layer in one step (3,915 cases).",
+  "Paridad de OLL (3 casos) y de PLL (22 casos) en el 4x4 (método de reducción).":
+    "OLL parity (3 cases) and PLL parity (22 cases) on the 4x4 (reduction method).",
+  "Algoritmos de paridad de aristas en el 5x5 (método de reducción).": "Edge parity algorithms for the 5x5 (reduction method).",
+  // Pasos
+  "Método principiante": "Beginner method",
+  "Paridades del 5x5": "5x5 parities",
+  "Con la cara de abajo hecha, orienta la de arriba. 7 casos (los mismos que el OCLL del 3x3).":
+    "With the bottom face done, orient the top face. 7 cases (the same as the 3x3 OCLL).",
+  "Permuta las dos capas a la vez. 8 casos: esquinas adyacentes (Adj) o diagonales (Diag) arriba / abajo.":
+    "Permute both layers at once. 8 cases: adjacent (Adj) or diagonal (Diag) corners on top / bottom.",
+  "Con la primera capa resuelta, resuelve toda la capa de arriba de una vez. 42 casos.":
+    "With the first layer solved, solve the whole top layer at once. 42 cases.",
+  "Como CLL, pero con dos esquinas adyacentes de la capa de abajo intercambiadas (la barra queda detrás). 43 casos.":
+    "Like CLL, but with two adjacent bottom-layer corners swapped (the bar goes at the back). 43 cases.",
+  "Como CLL, pero con dos esquinas diagonales de la capa de abajo intercambiadas. 43 casos.":
+    "Like CLL, but with two diagonal bottom-layer corners swapped. 43 cases.",
+  "Resuelve el cubo capa a capa con pocos algoritmos: cruz, primera capa, segunda capa y última capa en cuatro pasos.":
+    "Solve the cube layer by layer with few algorithms: cross, first layer, second layer and last layer, in four steps.",
+  "La cruz es intuitiva: no se memoriza, se planifica durante la inspección. Estos son los casos básicos para llevar cada arista a la cara de abajo. Objetivo: resolverla en 8 movimientos o menos sin mirar el cubo.":
+    "The cross is intuitive: you don't memorize it, you plan it during inspection. These are the basic cases for bringing each edge to the bottom face. Goal: solve it in 8 moves or fewer without looking at the cube.",
+  "First Two Layers: empareja cada esquina con su arista y colócalas juntas. 41 casos.":
+    "First Two Layers: pair each corner with its edge and insert them together. 41 cases.",
+  "Orientation of the Last Layer: deja la cara superior de un solo color. 57 casos.":
+    "Orientation of the Last Layer: make the top face a single color. 57 cases.",
+  "Permutation of the Last Layer: coloca las piezas de la última capa. 21 casos.":
+    "Permutation of the Last Layer: put the last-layer pieces in place. 21 cases.",
+  "Resuelve la última capa de una vez cuando las aristas ya están orientadas (tras ZBLS o VLS). 472 casos en 7 grupos según las esquinas.":
+    "Solves the last layer at once when the edges are already oriented (after ZBLS or VLS). 472 cases in 7 groups by corner case.",
+  "One-Look Last Layer: cualquier última capa en un solo algoritmo. Agrupado por caso de OLL.":
+    "One-Look Last Layer: any last layer in a single algorithm. Grouped by OLL case.",
+  "Una arista doble aparece girada al orientar la última capa. 3 casos según cómo se vea la cara de arriba.":
+    "A double edge shows up flipped when orienting the last layer. 3 cases depending on how the top face looks.",
+  "La última capa tiene una permutación imposible en un 3x3. 22 casos: la paridad sola o combinada con un PLL.":
+    "The last layer has a permutation that is impossible on a 3x3. 22 cases: parity alone or combined with a PLL.",
+  "Paridad al emparejar las dos últimas aristas (L2E).": "Parity when pairing the last two edges (L2E).",
+  // Grupos
+  "Orientadas": "Oriented",
+  "Cruz blanca": "White cross",
+  "Esquinas blancas": "White corners",
+  "Segunda capa": "Second layer",
+  "Cruz amarilla": "Yellow cross",
+  "Cara amarilla": "Yellow face",
+  "Esquinas amarillas": "Yellow corners",
+  "Aristas amarillas": "Yellow edges",
+  "Cruz": "Cross",
+  "Esquina y arista arriba": "Corner and edge on top",
+  "Esquina en el hueco, arista arriba": "Corner in slot, edge on top",
+  "Esquina arriba, arista en el hueco": "Corner on top, edge in slot",
+  "Esquina y arista en el hueco": "Corner and edge in slot",
+  "Punto": "Dot",
+  "Cuadrado": "Square",
+  "Rayo": "Lightning bolt",
+  "Pez": "Fish",
+  "Forma de C": "C shape",
+  "Esquinas orientadas": "Corners oriented",
+  "Forma de P": "P shape",
+  "Forma de T": "T shape",
+  "Forma de W": "W shape",
+  "Forma de L": "L shape",
+  "Línea": "Line",
+  "Permutación de esquinas": "Corner permutation",
+  "Permutación de aristas": "Edge permutation",
+  "Intercambio de esquinas adyacentes": "Adjacent corner swap",
+  "Permutación G": "G permutation",
+  "Intercambio de esquinas diagonales": "Diagonal corner swap",
+  "Esquinas resueltas": "Corners solved",
+  "Esquinas adyacentes": "Adjacent corners",
+  "Esquinas diagonales": "Diagonal corners",
+  "Aristas": "Edges",
+  // Casos
+  "Arista arriba, blanco hacia arriba": "Edge on top, white facing up",
+  "Arista arriba, blanco hacia delante": "Edge on top, white facing front",
+  "Arista en capa media (derecha)": "Edge in middle layer (right)",
+  "Arista en capa media (izquierda)": "Edge in middle layer (left)",
+  "Arista abajo, girada": "Edge on bottom, flipped",
+  "Blanco a la derecha": "White on the right",
+  "Blanco delante": "White in front",
+  "Blanco arriba": "White on top",
+  "Esquina abajo mal colocada": "Corner misplaced in bottom layer",
+  "Arista hacia la derecha": "Edge to the right",
+  "Arista hacia la izquierda": "Edge to the left",
+  "Arista colocada pero girada": "Edge placed but flipped",
+  "Dos esquinas (faros)": "Two corners (headlights)",
+  "Cuatro esquinas (H)": "Four corners (H)",
+  "Faros en un lado": "Headlights on one side",
+  "Esquinas en diagonal": "Diagonal corners",
+  "Tres aristas (horario)": "Three edges (clockwise)",
+  "Tres aristas (antihorario)": "Three edges (counterclockwise)",
+  "Aristas opuestas (H)": "Opposite edges (H)",
+  "Aristas adyacentes (Z)": "Adjacent edges (Z)",
+  "Básico": "Basic",
+  "Puro": "Pure",
+  "Arista de atrás": "Back edge",
+  "Paridad pura": "Pure parity",
+  "Paridad de L2E: pieza girada": "L2E parity: flipped piece",
+  "Paridad de L2E: piezas intercambiadas": "L2E parity: swapped pieces",
+  // Descripciones de casos
+  "Arista blanca a su sitio en la cara de abajo (blanco abajo, amarillo arriba).":
+    "Bring the white edge to its place on the bottom face (white on bottom, yellow on top).",
+  "Coloca cada esquina blanca en su hueco de la capa inferior.": "Place each white corner in its slot in the bottom layer.",
+  "Inserta las aristas de la capa media.": "Insert the middle-layer edges.",
+  "Orienta las aristas de la cara superior.": "Orient the top-face edges.",
+  "Orienta las esquinas (Sune y Antisune).": "Orient the corners (Sune and Antisune).",
+  "Coloca las esquinas en su sitio.": "Put the corners in place.",
+  "Permuta las aristas para terminar el cubo.": "Permute the edges to finish the cube.",
+  "La arista de delante girada y las esquinas de delante giradas: es el caso que resuelve el algoritmo de paridad más conocido.":
+    "Front edge flipped and front corners twisted: the case solved by the best-known parity algorithm.",
+  "Solo la arista de delante girada; el resto de la última capa está orientado.":
+    "Only the front edge is flipped; the rest of the last layer is oriented.",
+  "La arista de atrás girada y las esquinas de delante giradas.": "Back edge flipped and front corners twisted.",
+  "Solo hay dos aristas intercambiadas: se resuelve únicamente con el algoritmo de paridad.":
+    "Only two edges are swapped: it is solved with the parity algorithm alone.",
+  "Al emparejar las dos últimas aristas, una pieza exterior queda girada.":
+    "When pairing the last two edges, one outer piece is left flipped.",
+  "Dos piezas exteriores de aristas opuestas intercambiadas.": "Two outer pieces of opposite edges are swapped.",
+  "esquinas adyacentes": "adjacent corners",
+  "esquinas diagonales": "diagonal corners",
+  "resuelta": "solved",
+  // Errores del servidor
+  "Inicia sesión para hacer esto": "Log in to do this",
+  "Ese email ya está registrado": "That email is already registered",
+  "Email o contraseña incorrectos": "Wrong email or password",
+  "Método no encontrado": "Method not found",
+  "Grupo de casos no encontrado": "Case set not found",
+  "Caso no encontrado": "Case not found",
+  "Algoritmo no encontrado": "Algorithm not found",
+  "Ese algoritmo no es de este caso": "That algorithm does not belong to this case",
+  "Datos no válidos": "Invalid data",
+};
+
+// Textos con partes variables
+const PATTERNS: [RegExp, (m: RegExpMatchArray, tr: (s: string) => string) => string][] = [
+  [/^Arriba: (.+) · Abajo: (.+)\.$/, (m, tr) => `Top: ${tr(m[1])} · Bottom: ${tr(m[2])}.`],
+  [/^Se resuelve con el algoritmo de paridad y un (\S+) de 3x3 \(con el giro de capa que haga falta entre medias\)\.$/,
+    (m) => `Solved with the parity algorithm plus a 3x3 ${m[1]} (with whatever layer turn is needed in between).`],
+  [/^Paridad \+ (.+)$/, (m) => `Parity + ${m[1]}`],
+  [/^Movimiento no válido: (.*)$/, (m) => `Invalid move: ${m[1]}`],
+  [/^(.+) (\d+)$/, (m, tr) => `${tr(m[1])} ${m[2]}`], // "Orientadas 2" → "Oriented 2"
+];
+
+function toEnglish(s: string): string {
+  if (s in DATA_EN) return DATA_EN[s];
+  for (const [re, fn] of PATTERNS) {
+    const m = s.match(re);
+    if (m) return fn(m, toEnglish);
+  }
+  return s;
+}
+
+export interface I18n {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: TFn;
+  td: (s: string) => string;
+}
+
+export function makeI18n(lang: Lang, setLang: (l: Lang) => void = () => {}): I18n {
+  const i = lang === "es" ? 0 : 1;
+  return {
+    lang,
+    setLang,
+    t: (key, vars) => UI[key][i].replace(/\{(\w+)\}/g, (_, v) => String(vars?.[v] ?? "")),
+    td: (s) => (lang === "es" || !s ? s : toEnglish(s)),
+  };
+}
+
+const initial = (): Lang => {
+  const saved = localStorage.getItem("lang");
+  if (saved === "es" || saved === "en") return saved;
+  return navigator.language?.toLowerCase().startsWith("es") ? "es" : "en";
+};
+
+const Ctx = createContext<I18n>(makeI18n("es"));
+// eslint-disable-next-line react-refresh/only-export-components
+export const useI18n = () => useContext(Ctx);
+
+export function LangProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(initial);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    localStorage.setItem("lang", lang);
+  }, [lang]);
+
+  const value = useMemo(() => makeI18n(lang, setLangState), [lang]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

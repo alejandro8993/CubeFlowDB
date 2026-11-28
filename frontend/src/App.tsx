@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from "react-router-dom";
 import { useAuth } from "./AuthContext";
+import { LANGS, useI18n } from "./i18n";
 import CasePage from "./pages/CasePage";
 import Favorites from "./pages/Favorites";
 import Home from "./pages/Home";
@@ -21,6 +22,7 @@ function Logo() {
 
 export default function App() {
   const { user, logout } = useAuth();
+  const { t, lang, setLang } = useI18n();
   return (
     <>
       <header>
@@ -29,15 +31,22 @@ export default function App() {
           <span>CubeFlow</span>
         </Link>
         <nav>
-          <Link to="/favoritos">Favoritos y más votados</Link>
+          <Link to="/favoritos">{t("nav.favorites")}</Link>
           {user ? (
             <>
               <span>{user.name}</span>
-              <button onClick={logout}>Salir</button>
+              <button onClick={logout}>{t("nav.logout")}</button>
             </>
           ) : (
-            <Link to="/login">Entrar</Link>
+            <Link to="/login">{t("nav.login")}</Link>
           )}
+          <div className="lang" role="group" aria-label={t("lang.label")}>
+            {LANGS.map((l) => (
+              <button key={l} className={l === lang ? "on" : ""} aria-pressed={l === lang} onClick={() => setLang(l)}>
+                {l.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </nav>
       </header>
       <main>

@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
+import { useI18n } from "../i18n";
 
 export default function Login() {
   const { login, register } = useAuth();
   const nav = useNavigate();
+  const { t, td } = useI18n();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -19,23 +21,23 @@ export default function Login() {
       else await register(name, email, password);
       nav(-1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error");
+      setError(err instanceof Error ? err.message : t("error"));
     }
   };
 
   return (
     <form className="auth" onSubmit={submit}>
-      <h2>{mode === "login" ? "Iniciar sesión" : "Crear cuenta"}</h2>
+      <h2>{mode === "login" ? t("login.title") : t("register.title")}</h2>
       {mode === "register" && (
-        <input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} required />
+        <input placeholder={t("form.name")} value={name} onChange={(e) => setName(e.target.value)} required />
       )}
-      <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input type="password" placeholder="Contraseña (mín. 8)" minLength={8} value={password}
+      <input type="email" placeholder={t("form.email")} value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <input type="password" placeholder={t("form.password")} minLength={8} value={password}
              onChange={(e) => setPassword(e.target.value)} required />
-      {error && <p className="error">{error}</p>}
-      <button type="submit" className="primary">{mode === "login" ? "Entrar" : "Registrarme"}</button>
+      {error && <p className="error">{td(error)}</p>}
+      <button type="submit" className="primary">{mode === "login" ? t("login.submit") : t("register.submit")}</button>
       <button type="button" className="link" onClick={() => setMode(mode === "login" ? "register" : "login")}>
-        {mode === "login" ? "¿No tienes cuenta? Regístrate" : "Ya tengo cuenta"}
+        {mode === "login" ? t("login.toRegister") : t("register.toLogin")}
       </button>
     </form>
   );

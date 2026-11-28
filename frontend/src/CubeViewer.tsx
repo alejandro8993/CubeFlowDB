@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { useI18n } from "./i18n";
 import { parse, tokens, type Move } from "./moves";
 import { ALG_SCHEME, addLights, makeCubie, type Mask } from "./puzzleStyle";
 
@@ -25,6 +26,7 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
   const [pos, setPos] = useState(0); // movimientos ya hechos
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const { t, td } = useI18n();
 
   const { moves, setupMoves, error } = useMemo(() => {
     try {
@@ -197,7 +199,7 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
   return (
     <div className="viewer">
       <div ref={mount} className="cube" />
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error">{td(error)}</p>}
       <div className="moves">
         {toks.map((t, i) => (
           <button key={i} className={"mv" + (i < pos ? " done" : "") + (i === pos ? " next" : "")} onClick={() => stepTo(i + 1)}>
@@ -206,17 +208,17 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
         ))}
       </div>
       <div className="controls">
-        <button onClick={() => stepTo(0)} title="Al principio">⏮</button>
-        <button onClick={() => stepTo(pos - 1)} title="Atrás">◀</button>
+        <button onClick={() => stepTo(0)} title={t("viewer.start")}>⏮</button>
+        <button onClick={() => stepTo(pos - 1)} title={t("viewer.back")}>◀</button>
         {playing ? (
-          <button className="primary" onClick={pause}>⏸ Pausa</button>
+          <button className="primary" onClick={pause}>{t("viewer.pause")}</button>
         ) : (
-          <button className="primary" onClick={play}>▶ Reproducir</button>
+          <button className="primary" onClick={play}>{t("viewer.play")}</button>
         )}
-        <button onClick={() => stepTo(pos + 1)} title="Adelante">▶</button>
-        <button onClick={() => stepTo(moves.length)} title="Al final">⏭</button>
-        <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} title="Velocidad">
-          <option value={0.5}>0,5×</option>
+        <button onClick={() => stepTo(pos + 1)} title={t("viewer.fwd")}>▶</button>
+        <button onClick={() => stepTo(moves.length)} title={t("viewer.end")}>⏭</button>
+        <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} title={t("viewer.speed")}>
+          <option value={0.5}>{t("viewer.half")}</option>
           <option value={1}>1×</option>
           <option value={2}>2×</option>
         </select>

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "./api";
 import { useAuth } from "./AuthContext";
 import CaseDiagram from "./CaseDiagram";
+import { useI18n } from "./i18n";
 import type { CaseSummary, SetInfo } from "./types";
 
 const BIG = 600; // los grupos de casos muy grandes (1LLL) se cargan por subgrupo
@@ -15,6 +16,7 @@ interface Props {
 
 export default function SetView({ set, group, onGroup }: Props) {
   const { user } = useAuth();
+  const { t, td } = useI18n();
   const [cases, setCases] = useState<CaseSummary[] | null>(null);
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
@@ -30,8 +32,8 @@ export default function SetView({ set, group, onGroup }: Props) {
   }, [set.id, active, user]);
 
   const shown = useMemo(
-    () => (cases ?? []).filter((c) => !q || (c.name + " " + c.group).toLowerCase().includes(q.toLowerCase())),
-    [cases, q]
+    () => (cases ?? []).filter((c) => !q || [c.name, c.group, td(c.name), td(c.group)].join(" ").toLowerCase().includes(q.toLowerCase())),
+    [cases, q, td]
   );
   const groups = useMemo(() => {
     const m = new Map<string, CaseSummary[]>();
@@ -41,25 +43,25 @@ export default function SetView({ set, group, onGroup }: Props) {
 
   return (
     <>
-      <p className="muted">{set.description}</p>
+      <p className="muted">{td(set.description)}</p>
       {set.groups.length > 1 && (
         <div className="chips">
           {!big && (
-            <button className={"chip" + (!active ? " on" : "")} onClick={() => onGroup("")}>Todos</button>
+            <button className={"chip" + (!active ? " on" : "")} onClick={() => onGroup("")}>{t("set.all")}</button>
           )}
           {set.groups.map((g) => (
             <button key={g} className={"chip" + (active === g ? " on" : "")} onClick={() => onGroup(g)}>
-              {g}
+              {td(g)}
             </button>
           ))}
         </div>
       )}
-      <input className="search" placeholder="Buscar caso…" value={q} onChange={(e) => setQ(e.target.value)} />
-      {error && <p className="error">{error}</p>}
-      {!cases && !error && <p className="muted">Cargando…</p>}
+      <input className="search" placeholder={t("set.search")} value={q} onChange={(e) => setQ(e.target.value)} />
+      {error && <p className="error">{td(error)}</p>}
+      {!cases && !error && <p className="muted">{t("loading")}</p>}
       {groups.map(([g, list]) => (
         <section key={g}>
-          {(groups.length > 1 || big) && <h2 className="group-title">{g} <span className="muted">({list.length})</span></h2>}
+          {(groups.length > 1 || big) && <h2 className="group-title">{td(g)} <span className="muted">({list.length})</span></h2>}
           <div className="case-grid">
             {list.map((c) => {
               const alg = c.favorite ?? c.top;
@@ -67,17 +69,17 @@ export default function SetView({ set, group, onGroup }: Props) {
                 <Link key={c.id} to={`/caso/${c.id}`} className="case-card">
                   <CaseDiagram d={c.diagram} size={110} />
                   <div className="case-info">
-                    <strong>{c.name}</strong>
+                    <strong>{td(c.name)}</strong>
                     {alg && (
                       <code className="alg-small">
-                        {c.favorite && <span title="Tu favorito">★ </span>}
+                        {c.favorite && <span title={t("set.yourFav")}>★ </span>}
                         {alg.pre && <span className="auf">({alg.pre}) </span>}
                         {alg.moves}
                       </code>
                     )}
                     <small className="muted">
-                      {c.nalgs} algoritmo{c.nalgs === 1 ? "" : "s"}
-                      {c.top?.votes ? ` · ${c.top.votes} voto${c.top.votes === 1 ? "" : "s"}` : ""}
+                      {t(c.nalgs === 1 ? "algs1" : "algsN", { n: c.nalgs })}
+                      {c.top?.votes ? ` · ${t(c.top.votes === 1 ? "votes1" : "votesN", { n: c.top.votes })}` : ""}
                     </small>
                   </div>
                 </Link>

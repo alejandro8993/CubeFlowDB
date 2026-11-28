@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import CaseDiagram from "./CaseDiagram";
+import type { I18n } from "./i18n";
 import { PUZZLES } from "./puzzles";
 import type { CaseSummary, FavItem } from "./types";
 
@@ -36,9 +37,9 @@ function wrap(text: string, font: PDFFont, size: number, width: number) {
   return lines;
 }
 
-export async function buildFavoritesPdf(items: FavItem[], userName: string, toPng: ToPng) {
+export async function buildFavoritesPdf(items: FavItem[], userName: string, toPng: ToPng, { t, td, lang }: I18n) {
   const doc = await PDFDocument.create();
-  doc.setTitle("CubeFlow · Mis algoritmos favoritos");
+  doc.setTitle(t("pdf.title"));
   const reg = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const mono = await doc.embedFont(StandardFonts.Courier);
@@ -50,9 +51,10 @@ export async function buildFavoritesPdf(items: FavItem[], userName: string, toPn
     page.drawText(s, { x, y: y - size, size, font, color });
 
   // Cabecera
-  text("CubeFlow · Mis algoritmos favoritos", M, 18, bold);
+  text(t("pdf.title"), M, 18, bold);
   y -= 24;
-  text(`${userName} · ${new Date().toLocaleDateString("es-ES")} · ${items.length} algoritmos`, M, 10, reg, GRAY);
+  const date = new Date().toLocaleDateString(lang === "es" ? "es-ES" : "en-GB");
+  text(`${userName} · ${date} · ${t(items.length === 1 ? "algs1" : "algsN", { n: items.length })}`, M, 10, reg, GRAY);
   y -= 22;
 
   let puzzle = "", method = "", step = "";
@@ -71,19 +73,19 @@ export async function buildFavoritesPdf(items: FavItem[], userName: string, toPn
     }
     if (it.method !== method) {
       need(22 + rowH);
-      text(it.method, M, 13, bold, BLUE); y -= 18;
+      text(td(it.method), M, 13, bold, BLUE); y -= 18;
       method = it.method; step = "";
     }
     if (it.set !== step && it.set !== it.method) {
       need(16 + rowH);
-      text(it.set, M, 11, bold, GRAY); y -= 15;
+      text(td(it.set), M, 11, bold, GRAY); y -= 15;
       step = it.set;
     }
     need(rowH);
     const png = await doc.embedPng(await toPng(it.case));
     page.drawImage(png, { x: M, y: y - IMG, width: IMG, height: IMG });
     const x = M + IMG + 8;
-    text(it.case.name, x, 10.5, bold);
+    text(td(it.case.name), x, 10.5, bold);
     lines.forEach((l, i) => page.drawText(l, { x, y: y - 26 - i * 12, size: 10, font: mono, color: BLACK }));
     y -= rowH;
   }
@@ -97,14 +99,14 @@ export async function buildFavoritesPdf(items: FavItem[], userName: string, toPn
 }
 
 // Diagrama del caso → PNG (en el navegador, con canvas)
-async function diagramPng(c: CaseSummary, px = 240): Promise<Uint8Array> {
+async function diagramPng(c: CaseSummary, errorMsg: string, px = 240): Promise<Uint8Array> {
   const svg = renderToStaticMarkup(createElement(CaseDiagram, { d: c.diagram, size: px }));
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   try {
     const img = new Image();
     await new Promise<void>((ok, ko) => {
       img.onload = () => ok();
-      img.onerror = () => ko(new Error("No se pudo dibujar un diagrama"));
+      img.onerror = () => ko(new Error(errorMsg));
       img.src = url;
     });
     const cv = document.createElement("canvas");
@@ -117,12 +119,12 @@ async function diagramPng(c: CaseSummary, px = 240): Promise<Uint8Array> {
   }
 }
 
-export async function downloadFavoritesPdf(items: FavItem[], userName: string) {
-  const bytes = await buildFavoritesPdf(items, userName, (c) => diagramPng(c));
+export async function downloadFavoritesPdf(items: FavItem[], userName: string, i18n: I18n) {
+  const bytes = await buildFavoritesPdf(items, userName, (c) => diagramPng(c, i18n.t("pdf.diagramError")), i18n);
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = "cubeflow-favoritos.pdf";
+  a.download = i18n.t("pdf.file");
   document.body.appendChild(a);
   a.click();
   a.remove();

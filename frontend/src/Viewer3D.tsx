@@ -1,8 +1,10 @@
-// Visor 3D de los puzzles de pegatinas (Pyraminx...): anima cada giro moviendo las pegatinas
-// de la capa que gira y, al acabar, pinta el estado que da el simulador (así coincide con la vista 2D).
+// Visor 3D de los puzzles de pegatinas (Pyraminx, Skewb, Megaminx): anima cada giro moviendo las
+// pegatinas de la capa que gira y, al acabar, pinta el estado que da el simulador (así coincide
+// con la vista desplegada).
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { addLights, DARK, facelet, LETTER_COLORS, mat, MASK } from "./puzzleStyle";
+import { DARK, facelet, LETTER_COLORS, mat, MASK } from "./puzzleStyle";
+import { animate, makeScene } from "./scene3d";
 import { sticker, type SimId } from "./sim";
 import { centroid, cross, dot, sub, unit, type V3 } from "./sim/geom";
 
@@ -16,6 +18,13 @@ interface Props {
 
 interface Api { paint: (k: string) => void; turn: (tok: string, ms: number, to: string) => void }
 
+// Vista inicial (giro en x e y): que se vean bien la cara de arriba, la de delante y la de la derecha
+const START: Partial<Record<SimId, [number, number]>> = {
+  pyraminx: [0.3, -0.9],
+  skewb: [0.5, -0.78],
+  megaminx: [0.55, -0.63],
+};
+
 export default function Viewer3D({ puzzle, keys, toks, pos, speed }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
@@ -23,24 +32,8 @@ export default function Viewer3D({ puzzle, keys, toks, pos, speed }: Props) {
 
   useEffect(() => {
     const P = sticker(puzzle);
-    const el = mount.current!;
-    const w = el.clientWidth || 300, h = el.clientHeight || 300;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(w, h);
-    renderer.domElement.style.touchAction = "none";
-    el.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(35, w / h, 0.1, 100);
-    camera.position.set(0, 0, 7.5);
-    addLights(scene);
-
-    const view = new THREE.Group(); // giro con el ratón; al empezar se ven la cara de delante y la de la derecha
-    view.rotation.set(0.3, -0.9, 0);
-    scene.add(view);
-    const root = new THREE.Group();
-    view.add(root);
+    const [rx, ry] = START[puzzle] ?? [0.4, -0.7];
+    const { root, fit, dispose } = makeScene(mount.current!, rx, ry);
 
     // Cada hueco: un fondo oscuro un poco hundido y la pegatina de color encima
     const slots = P.facelets.map((f) => {
@@ -54,69 +47,31 @@ export default function Viewer3D({ puzzle, keys, toks, pos, speed }: Props) {
       root.add(g);
       return { g, front };
     });
-    const sphere = new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
-    root.scale.setScalar((1.75 * Math.min(1, w / h)) / sphere.radius);
+    fit();
 
     const paint = (k: string) => slots.forEach((s, i) => { s.front.material = mat(LETTER_COLORS[k[i]] ?? MASK); });
-    let anim = 0;
-    let pending: (() => void) | null = null;
+    let finish: (() => void) | null = null;
     const turn = (tok: string, ms: number, to: string) => {
-      pending?.(); // si había un giro a medias, se termina de golpe
+      finish?.(); // si había un giro a medias, se termina de golpe
       const t = P.turn(tok);
       const axis = new THREE.Vector3(...t.axis).normalize();
       const pivot = new THREE.Group();
       root.add(pivot);
       const moving = slots.filter((_, i) => t.sel(P.facelets[i], i));
       moving.forEach((s) => pivot.attach(s.g));
-      const finish = () => {
-        cancelAnimationFrame(anim);
+      finish = animate(ms, (k) => pivot.quaternion.setFromAxisAngle(axis, t.angle * k), () => {
         pivot.quaternion.identity();
         pivot.updateMatrixWorld(true);
         moving.forEach((s) => root.attach(s.g));
         root.remove(pivot);
         paint(to);
-        pending = null;
-      };
-      pending = finish;
-      const t0 = performance.now();
-      const tick = (now: number) => {
-        const k = Math.min((now - t0) / ms, 1);
-        pivot.quaternion.setFromAxisAngle(axis, t.angle * (1 - Math.pow(1 - k, 3)));
-        if (k < 1) anim = requestAnimationFrame(tick);
-        else finish();
-      };
-      anim = requestAnimationFrame(tick);
+        finish = null;
+      });
     };
     api.current = { paint, turn };
     paint(last.current.keys[last.current.pos] ?? "");
 
-    let frame = 0;
-    const loop = () => { renderer.render(scene, camera); frame = requestAnimationFrame(loop); };
-    loop();
-
-    let drag = false, lx = 0, ly = 0;
-    const down = (e: PointerEvent) => { drag = true; lx = e.clientX; ly = e.clientY; };
-    const move = (e: PointerEvent) => {
-      if (!drag) return;
-      view.rotation.y += (e.clientX - lx) * 0.01;
-      view.rotation.x = Math.max(-1.3, Math.min(1.3, view.rotation.x + (e.clientY - ly) * 0.01));
-      lx = e.clientX; ly = e.clientY;
-    };
-    const up = () => { drag = false; };
-    renderer.domElement.addEventListener("pointerdown", down);
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-
-    return () => {
-      cancelAnimationFrame(frame);
-      cancelAnimationFrame(anim);
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      root.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-      renderer.dispose();
-      if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement);
-      api.current = null;
-    };
+    return () => { finish?.(); dispose(); api.current = null; };
   }, [puzzle]);
 
   // Un paso adelante se anima; cualquier otro salto se pinta directamente

@@ -239,6 +239,13 @@ export default function Timer() {
     keepLocal((l) => l.slice(0, -1));
     send(`/times/${puzzle}/last`, { method: "DELETE" });
   };
+  const clearAll = () => {
+    const name = PUZZLES.find((x) => x.id === puzzle)?.name ?? puzzle;
+    if (!window.confirm(t("timer.confirmClear", { puzzle: name }))) return;
+    setTimes([]);
+    keepLocal(() => []);
+    send(`/times/${puzzle}`, { method: "DELETE" });
+  };
 
   const preview = useMemo(() => {
     try {
@@ -339,6 +346,7 @@ export default function Timer() {
               ))}
             </ul>
           )}
+          {times.length > 0 && !loading && <button className="link" onClick={clearAll}>{t("timer.clear")}</button>}
           {user ? (
             <p className="muted small">{t("timer.savedProfile")}</p>
           ) : (

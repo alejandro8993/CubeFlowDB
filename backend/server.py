@@ -372,6 +372,14 @@ async def delete_last(puzzle: str, user: dict = Depends(current_user)):
     return {"deleted": last["id"]}
 
 
+@api.delete("/times/{puzzle}")
+async def delete_all_times(puzzle: str, user: dict = Depends(current_user)):
+    """Borra todos los tiempos del usuario en ese puzzle."""
+    check_puzzle(puzzle)
+    r = await db.times.delete_many({"user_id": user["id"], "puzzle": puzzle})
+    return {"deleted": r.deleted_count}
+
+
 @api.post("/times/{puzzle}/import")
 async def import_times(puzzle: str, data: ImportIn, user: dict = Depends(current_user)):
     """Pasa al perfil los tiempos que se guardaban antes en el navegador."""

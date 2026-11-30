@@ -86,3 +86,27 @@ export function sq1Key(s: Sq1, mask = "") {
 }
 
 export const sq1Same = (a: Sq1, b: Sq1) => sq1Key(a) === sq1Key(b);
+
+// ---------- Para el visor 3D ----------
+export const SQ1_START = -105; // ángulo (grados) donde empieza el hueco 0
+export const SQ1_AXIS = -15;   // dirección del eje del corte "/" (perpendicular al corte)
+
+// Piezas con su sitio en el puzzle resuelto: capa y primer hueco que ocupan
+export interface Sq1Piece { corner: boolean; ud: string; sides: string[]; top: boolean; slot: number }
+export const SQ1_PIECES: Sq1Piece[] = PIECES.map((p, id) => {
+  const k = SOLVED_TOP.indexOf(id * 2);
+  return k >= 0 ? { ...p, top: true, slot: k } : { ...p, top: false, slot: SOLVED_BOT.indexOf(id * 2) };
+});
+
+// Dónde está cada pieza en un estado: capa y primer hueco (en sentido creciente) que ocupa
+export function sq1Where(s: Sq1) {
+  const out = SQ1_PIECES.map(() => ({ top: true, slot: 0 }));
+  for (const [top, l] of [[true, s.top], [false, s.bot]] as const)
+    for (let k = 0; k < 12; k++) {
+      const id = pieceAt(l[k]);
+      // en las esquinas, el primer hueco es el que no tiene a la misma pieza justo antes
+      if (PIECES[id].corner && pieceAt(l[(k + 11) % 12]) === id) continue;
+      out[id] = { top, slot: k };
+    }
+  return out;
+}

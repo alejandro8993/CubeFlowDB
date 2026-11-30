@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Net } from "./CaseDiagram";
 import { useI18n } from "./i18n";
 import { getSim, type SimId } from "./sim";
+import type { Sq1 } from "./sim/square1";
+import Square1Viewer3D from "./Square1Viewer3D";
 import Viewer3D from "./Viewer3D";
 
 // Puzzles que además se ven en 3D junto a la vista desplegada
-const WITH_3D = new Set<SimId>(["pyraminx"]);
+const WITH_3D = new Set<SimId>(["pyraminx", "skewb", "megaminx", "square-1"]);
 
 interface Props {
   puzzle: SimId;
@@ -22,17 +24,16 @@ export default function StepViewer({ puzzle, setup, alg }: Props) {
   const [speed, setSpeed] = useState(1);
   const timer = useRef<number | null>(null);
 
-  // Estado tras cada movimiento (las letras de la vista completa)
-  const { toks, keys, view, error } = useMemo(() => {
+  // Estado tras cada movimiento (y las letras de la vista completa)
+  const { toks, states, keys, view, error } = useMemo(() => {
     const sim = getSim(puzzle, "alg");
     try {
       const toks = sim.tokens(alg);
-      let s = sim.apply(sim.solved(), setup);
-      const keys = [sim.key(s)];
-      for (const tk of toks) { s = sim.apply(s, tk); keys.push(sim.key(s)); }
-      return { toks, keys, view: sim.view, error: "" };
+      const states = [sim.apply(sim.solved(), setup)];
+      for (const tk of toks) states.push(sim.apply(states[states.length - 1], tk));
+      return { toks, states, keys: states.map((s) => sim.key(s)), view: sim.view, error: "" };
     } catch (e) {
-      return { toks: [] as string[], keys: [] as string[], view: sim.view, error: (e as Error).message };
+      return { toks: [] as string[], states: [] as unknown[], keys: [] as string[], view: sim.view, error: (e as Error).message };
     }
   }, [puzzle, setup, alg]);
 
@@ -62,7 +63,9 @@ export default function StepViewer({ puzzle, setup, alg }: Props) {
   return (
     <div className="viewer">
       <div className={"views" + (WITH_3D.has(puzzle) ? " two" : "")}>
-        {WITH_3D.has(puzzle) && <Viewer3D puzzle={puzzle} keys={keys} toks={toks} pos={pos} speed={speed} />}
+        {WITH_3D.has(puzzle) && (puzzle === "square-1"
+          ? <Square1Viewer3D states={states as Sq1[]} toks={toks} pos={pos} speed={speed} />
+          : <Viewer3D puzzle={puzzle} keys={keys} toks={toks} pos={pos} speed={speed} />)}
         <div className="flat">{keys.length > 0 && <Net view={view} s={keys[pos]} fluid />}</div>
       </div>
       {WITH_3D.has(puzzle) && <p className="muted small">{t("case.drag3d")}</p>}

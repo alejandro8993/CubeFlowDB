@@ -3,8 +3,8 @@ import * as THREE from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {
-  COLORS, DARK, MEGA_COLORS, FIT,
-  addLights, facelet, makeCubie, mat, roundedShape, v3,
+  COLORS, DARK, MEGA_COLORS,
+  addLights, facelet, makeCubie, mat, prism, v3,
 } from "./puzzleStyle";
 import type { PuzzleId } from "./puzzles";
 
@@ -123,7 +123,6 @@ type P2 = [number, number];
 function buildSquare1() {
   const g = new THREE.Group();
   const t = Math.tan(Math.PI / 12); // 15°
-  const dark = mat(DARK);
 
   const rot = ([x, z]: P2, k: number): P2 => {
     let a = x;
@@ -141,65 +140,27 @@ function buildSquare1() {
     return DARK;
   };
 
-  const prism = (pts: P2[], y0: number, y1: number, top: number | null, bottom: number | null) => {
-    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
-    const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-
-    // Cuerpo con bordes redondeados (se extruye en Y)
-    const body = pts.map(
-      (p) => new THREE.Vector2(cx + (p[0] - cx) * 0.99, -(cz + (p[1] - cz) * 0.99))
-    );
-    const bt = 0.02;
-    const geo = new THREE.ExtrudeGeometry(roundedShape(body, 0.1), {
-      depth: y1 - y0 - 2 * bt,
-      bevelEnabled: true,
-      bevelThickness: bt,
-      bevelSize: 0.02,
-      bevelOffset: -0.02,
-      bevelSegments: 2,
-      curveSegments: 3,
-    });
-    geo.rotateX(-Math.PI / 2);
-    geo.translate(0, y0 + bt, 0);
-    g.add(new THREE.Mesh(geo, dark));
-
-    // Piezas de color
-    if (top !== null) g.add(facelet(pts.map((p) => v3(p[0], y1, p[1])), top));
-    if (bottom !== null) g.add(facelet(pts.map((p) => v3(p[0], y0, p[1])), bottom));
-    for (let i = 0; i < pts.length; i++) {
-      const j = (i + 1) % pts.length;
-      const col = sideColor(pts[i], pts[j]);
-      if (col === DARK) continue;
-      g.add(
-        facelet(
-          [
-            v3(pts[i][0], y0, pts[i][1]), v3(pts[j][0], y0, pts[j][1]),
-            v3(pts[j][0], y1, pts[j][1]), v3(pts[i][0], y1, pts[i][1]),
-          ],
-          col,
-          FIT,
-          0.22
-        )
-      );
-    }
+  const addPiece = (pts: P2[], y0: number, y1: number, top: number | null, bottom: number | null) => {
+    const sides = pts.map((p, i) => { const c = sideColor(p, pts[(i + 1) % pts.length]); return c === DARK ? null : c; });
+    g.add(prism(pts, y0, y1, top, bottom, sides));
   };
 
   // Capas superior e inferior: 4 aristas (30°) y 4 esquinas (60°)
   const edge: P2[] = [[0, 0], [1, -t], [1, t]];
   const corner: P2[] = [[0, 0], [1, t], [1, 1], [t, 1]];
   for (let k = 0; k < 4; k++)
-    for (const piece of [edge, corner]) {
-      const pts = piece.map((p) => rot(p, k));
-      prism(pts, 0.39, 1, COLORS[2], null);   // capa superior
-      prism(pts, -1, -0.39, null, COLORS[3]); // capa inferior
+    for (const shape of [edge, corner]) {
+      const pts = shape.map((p) => rot(p, k));
+      addPiece(pts, 0.39, 1, COLORS[2], null);   // capa superior
+      addPiece(pts, -1, -0.39, null, COLORS[3]); // capa inferior
     }
 
   // Capa del medio: dos mitades separadas por el corte, que pasa por el centro a 15° y coincide
   // con las juntas de las capas de arriba y abajo: en la cara roja queda a un lado y en la naranja, al otro
-  prism([[-1, -t], [1, t], [1, 1], [-1, 1]], -0.37, 0.37, null, null);
-  prism([[-1, -1], [1, -1], [1, t], [-1, -t]], -0.37, 0.37, null, null);
+  addPiece([[-1, -t], [1, t], [1, 1], [-1, 1]], -0.37, 0.37, null, null);
+  addPiece([[-1, -1], [1, -1], [1, t], [-1, -t]], -0.37, 0.37, null, null);
 
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.9, 1.8), dark));
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.9, 1.8), mat(DARK)));
   return g;
 }
 

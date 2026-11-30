@@ -107,6 +107,41 @@ export function facelet(
   return new THREE.Mesh(geo, mat(color));
 }
 
+// Pieza del Square-1: polígono en el plano XZ (puntos [x, z]) extruido en Y entre y0 e y1,
+// con cuerpo oscuro de bordes redondeados, pegatina arriba/abajo y una pegatina por lado
+// (sides[i] = color del lado que va del punto i al i+1, o null si es un lado interior).
+export function prism(
+  pts: [number, number][], y0: number, y1: number,
+  top: number | null, bottom: number | null, sides: (number | null)[]
+) {
+  const g = new THREE.Group();
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+  const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  const body = pts.map((p) => new THREE.Vector2(cx + (p[0] - cx) * 0.99, -(cz + (p[1] - cz) * 0.99)));
+  const bt = 0.02;
+  const geo = new THREE.ExtrudeGeometry(roundedShape(body, 0.1), {
+    depth: y1 - y0 - 2 * bt,
+    bevelEnabled: true,
+    bevelThickness: bt,
+    bevelSize: 0.02,
+    bevelOffset: -0.02,
+    bevelSegments: 2,
+    curveSegments: 3,
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, y0 + bt, 0);
+  g.add(new THREE.Mesh(geo, mat(DARK)));
+  if (top !== null) g.add(facelet(pts.map((p) => v3(p[0], y1, p[1])), top));
+  if (bottom !== null) g.add(facelet(pts.map((p) => v3(p[0], y0, p[1])), bottom));
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    const col = sides[i];
+    if (col === null || col === undefined) return;
+    g.add(facelet([v3(p[0], y0, p[1]), v3(q[0], y0, q[1]), v3(q[0], y1, q[1]), v3(p[0], y1, p[1])], col, FIT, 0.22));
+  });
+  return g;
+}
+
 // Máscaras: qué pegatinas se pintan en gris para destacar lo que importa en un caso
 // "f2l": la última capa en gris · "oll": de la última capa solo se ve el color de arriba
 // "cross": solo centros y aristas de abajo · "first_layer": solo centros y capa de abajo

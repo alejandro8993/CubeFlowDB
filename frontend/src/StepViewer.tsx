@@ -4,6 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Net } from "./CaseDiagram";
 import { useI18n } from "./i18n";
 import { getSim, type SimId } from "./sim";
+import Viewer3D from "./Viewer3D";
+
+// Puzzles que además se ven en 3D junto a la vista desplegada
+const WITH_3D = new Set<SimId>(["pyraminx"]);
 
 interface Props {
   puzzle: SimId;
@@ -57,7 +61,11 @@ export default function StepViewer({ puzzle, setup, alg }: Props) {
 
   return (
     <div className="viewer">
-      <div className="flat">{keys.length > 0 && <Net view={view} s={keys[pos]} fluid />}</div>
+      <div className={"views" + (WITH_3D.has(puzzle) ? " two" : "")}>
+        {WITH_3D.has(puzzle) && <Viewer3D puzzle={puzzle} keys={keys} toks={toks} pos={pos} speed={speed} />}
+        <div className="flat">{keys.length > 0 && <Net view={view} s={keys[pos]} fluid />}</div>
+      </div>
+      {WITH_3D.has(puzzle) && <p className="muted small">{t("case.drag3d")}</p>}
       {error && <p className="error">{td(error)}</p>}
       <div className="moves">
         {toks.map((tk, i) => (

@@ -53,12 +53,6 @@ export function turnPerm(facelets: Facelet[], axis: V3, ang: number, sel: (f: Fa
 
 export const applyPerm = (s: Uint8Array, p: Perm) => Uint8Array.from(p, (k) => s[k]);
 
-export function composePow(p: Perm, k: number): Perm {
-  let r = Int32Array.from(p, (_, i) => i);
-  for (let i = 0; i < k; i++) r = Int32Array.from(r, (_, j) => p[r[j]]);
-  return r;
-}
-
 // ---------- Desplegado plano (red) para dibujar ----------
 // Cada cara se abate sobre la de su padre girándola por la arista común; la raíz se proyecta
 // mirándola desde fuera con "up" hacia arriba.

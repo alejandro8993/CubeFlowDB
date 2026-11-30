@@ -30,9 +30,9 @@ const UI = {
   "timer.times": ["Tiempos", "Times"],
   "timer.empty": ["Aún no hay tiempos de este puzzle.", "No times for this puzzle yet."],
   "timer.delete": ["Borrar", "Delete"],
-  "timer.clear": ["Borrar todos los tiempos", "Delete all times"],
-  "timer.confirmClear": ["¿Borrar todos los tiempos de este puzzle?", "Delete all times for this puzzle?"],
-  "timer.saved": ["Los tiempos se guardan en este navegador.", "Times are saved in this browser."],
+  "timer.savedProfile": ["Los tiempos se guardan en tu perfil. Solo se puede cambiar o borrar el último.", "Times are saved to your profile. Only the last one can be changed or deleted."],
+  "timer.loginRest": [" para guardar tus tiempos en tu perfil; si no, se pierden al salir de la página.", " to save your times to your profile; otherwise they are lost when you leave the page."],
+  "timer.saveError": ["No se pudo guardar en tu perfil. Comprueba la conexión y vuelve a cargar la página.", "Could not save to your profile. Check your connection and reload the page."],
   "timer.previewTitle": ["Mezcla", "Scramble"],
   "timer.preview": ["Así queda el puzzle después de hacer la mezcla.", "The puzzle after applying the scramble."],
   "nav.logout": ["Salir", "Log out"],
@@ -58,6 +58,7 @@ const UI = {
   "case.next": ["Siguiente ›", "Next ›"],
   "case.noAlgs": ["Este caso aún no tiene algoritmos.", "This case has no algorithms yet."],
   "case.drag": ["Arrastra el cubo para girarlo. Amarillo arriba, verde delante.", "Drag the cube to rotate it. Yellow on top, green in front."],
+  "case.drag3d": ["Arrastra el puzzle en 3D para girarlo. A la derecha, desplegado: delante en el centro.", "Drag the 3D puzzle to rotate it. On the right, unfolded: the front face is in the middle."],
   "case.algs": ["Algoritmos", "Algorithms"],
   "case.sorted": ["Ordenados por votos de la comunidad; a igualdad, de más a menos usados.", "Sorted by community votes; ties go from most to least used."],
   "case.login": ["Inicia sesión", "Log in"],
@@ -380,6 +381,8 @@ const DATA_EN: Record<string, string> = {
   "Algoritmo no encontrado": "Algorithm not found",
   "Ese algoritmo no es de este caso": "That algorithm does not belong to this case",
   "Datos no válidos": "Invalid data",
+  "Puzzle no encontrado": "Puzzle not found",
+  "No hay tiempos": "There are no times",
 };
 
 // Textos con partes variables

@@ -2,27 +2,33 @@
 // El estado es la cara de origen (color) de la pegatina que hay en cada hueco.
 import { parse as parseCube } from "../moves";
 import {
-  applyPerm, centroid, composePow, cross, dot, lerp, mul, sub, turnPerm, unit,
+  applyPerm, centroid, cross, dot, lerp, mul, sub, turnPerm, unit,
   type Face, type Facelet, type Perm, type V3,
 } from "./geom";
+
+// Un giro: eje, ángulo (el más corto, para animarlo) y qué pegatinas se mueven
+export interface Turn { key: string; axis: V3; angle: number; sel: (f: Facelet, i: number) => boolean }
 
 export class StickerPuzzle {
   private cache = new Map<string, Perm>();
   constructor(
     readonly faces: Face[],
     readonly facelets: Facelet[],
-    // token → clave de la permutación y cómo construirla
-    private moveOf: (tok: string) => { key: string; make: () => Perm },
+    private moveOf: (tok: string) => Turn,
   ) {}
+
+  turn(tok: string): Turn {
+    return this.moveOf(tok);
+  }
 
   solved() {
     return Uint8Array.from(this.facelets, (f) => f.face);
   }
 
   perm(tok: string): Perm {
-    const { key, make } = this.moveOf(tok);
-    let p = this.cache.get(key);
-    if (!p) { p = make(); this.cache.set(key, p); }
+    const t = this.moveOf(tok);
+    let p = this.cache.get(t.key);
+    if (!p) { p = turnPerm(this.facelets, t.axis, t.angle, t.sel); this.cache.set(t.key, p); }
     return p;
   }
 
@@ -76,11 +82,7 @@ export function makeCube(n: number) {
     const [m] = parseCube(tok, n); // lanza error si no es válido
     const ax = "xyz".indexOf(m.axis);
     const q = ((Math.round(m.angle / (Math.PI / 2)) % 4) + 4) % 4;
-    const key = `${m.axis}${m.layers.join(",")}:${q}`;
-    return {
-      key,
-      make: () => turnPerm(facelets, AX[m.axis], (q * Math.PI) / 2, (f) => m.layers.includes(layer(f.c, ax))),
-    };
+    return { key: `${m.axis}${m.layers.join(",")}:${q}`, axis: AX[m.axis], angle: m.angle, sel: (f) => m.layers.includes(layer(f.c, ax)) };
   });
 }
 
@@ -119,11 +121,8 @@ export function makePyraminx() {
     const axis = unit(V[m[1].toUpperCase()]);
     const tip = m[1] === m[1].toLowerCase();
     const lim = (tip ? (2 * H) / 3 : H / 3) - H / 4;
-    const k = m[2] ? 2 : 1;
-    return {
-      key: m[1] + k,
-      make: () => turnPerm(facelets, axis, (-2 * Math.PI * k) / 3, (f) => dot(f.c, axis) > lim),
-    };
+    const k = m[2] ? -1 : 1;
+    return { key: m[1] + k, axis, angle: (-2 * Math.PI * k) / 3, sel: (f) => dot(f.c, axis) > lim };
   });
 }
 
@@ -149,13 +148,13 @@ export function makeSkewb() {
   return new StickerPuzzle(faces, facelets, (tok) => {
     const m = /^([RULBxyz])(2?)('?)$/.exec(tok) ?? bad(tok);
     if (m[1] in ROT) {
-      const q = m[2] ? 2 : m[3] ? 3 : 1;
-      return { key: m[1] + q, make: () => turnPerm(facelets, ROT[m[1]], (-q * Math.PI) / 2, () => true) };
+      const q = m[2] ? 2 : m[3] ? -1 : 1;
+      return { key: m[1] + q, axis: ROT[m[1]], angle: (-q * Math.PI) / 2, sel: () => true };
     }
     if (m[2]) bad(tok);
     const axis = unit(CORNER[m[1]]);
-    const k = m[3] ? 2 : 1;
-    return { key: m[1] + k, make: () => turnPerm(facelets, axis, (-2 * Math.PI * k) / 3, (f) => dot(f.c, axis) > 0) };
+    const k = m[3] ? -1 : 1;
+    return { key: m[1] + k, axis, angle: (-2 * Math.PI * k) / 3, sel: (f) => dot(f.c, axis) > 0 };
   });
 }
 
@@ -207,17 +206,14 @@ export function makeMegaminx() {
       // R++: todo menos la capa L, 2/5 horario visto desde la derecha · D++: todo menos U, visto desde abajo
       const keep = m[1] === "R" ? idx("L") : idx("U");
       const axis = mul(normals[keep], -1);
-      const k = m[2] === "++" ? 2 : 3;
-      return { key: tok, make: () => turnPerm(facelets, axis, (-2 * Math.PI * k) / 5, (_, i) => !layers[keep].has(i)) };
+      const k = m[2] === "++" ? 2 : -2;
+      return { key: tok, axis, angle: (-2 * Math.PI * k) / 5, sel: (_, i) => !layers[keep].has(i) };
     }
     m = /^(DBR|DBL|BR|BL|DR|DL|U|F|R|L|B|D|y)(2?)('?)$/.exec(tok) ?? bad(tok);
     const k = (m[2] ? 2 : 1) * (m[3] ? -1 : 1);
-    const q = ((k % 5) + 5) % 5;
-    if (m[1] === "y") return { key: "y" + q, make: () => turnPerm(facelets, normals[0], (-2 * Math.PI * q) / 5, () => true) };
+    const angle = (-2 * Math.PI * k) / 5;
+    if (m[1] === "y") return { key: "y" + k, axis: normals[0], angle, sel: () => true };
     const f = idx(m[1]);
-    return {
-      key: m[1] + q,
-      make: () => composePow(turnPerm(facelets, normals[f], (-2 * Math.PI) / 5, (_, i) => layers[f].has(i)), q),
-    };
+    return { key: m[1] + k, axis: normals[f], angle, sel: (_, i) => layers[f].has(i) };
   });
 }

@@ -5,6 +5,7 @@ import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Literal
 
 import bcrypt
 import jwt
@@ -42,6 +43,7 @@ async def create_indexes():
         await db.votes.create_index("set_id")
         await db.votes.create_index("case_id")
         await db.favorites.create_index([("user_id", 1), ("case_id", 1)], unique=True)
+        await db.times.create_index([("user_id", 1), ("puzzle", 1), ("d", 1)])
         print("MongoDB conectado e índices listos", flush=True)
     except Exception as e:
         print("ERROR conectando con MongoDB:", e, flush=True)
@@ -292,6 +294,94 @@ async def most_voted(set_id: str | None = None, limit: int = 30):
         alg = next(a for a in c["algs"] if a["id"] == r["_id"])
         out.append({"case": summary(c, {}), "set": SETS[c["set"]]["name"], "alg": alg, "votes": r["n"]})
     return out
+
+
+# ---------- Cronómetro: tiempos de cada usuario ----------
+# Solo se puede cambiar (+2 / DNF) o borrar el último tiempo de cada puzzle.
+PUZZLE_IDS = {"2x2", "3x3", "4x4", "5x5", "pyraminx", "megaminx", "skewb", "square-1"}
+DAY_MS = 24 * 3600 * 1000
+
+
+class SolveIn(BaseModel):
+    t: int = Field(gt=0, lt=DAY_MS)          # milisegundos
+    p: Literal[0, 2000, -1] = 0               # 2000 = +2, -1 = DNF
+    s: str = Field(default="", max_length=2000)  # mezcla
+
+
+class ImportSolve(SolveIn):
+    d: int = Field(gt=0)                      # cuándo se hizo (ms desde 1970)
+
+
+class ImportIn(BaseModel):
+    times: list[ImportSolve] = Field(max_length=5000)
+
+
+class PenaltyIn(BaseModel):
+    p: Literal[0, 2000, -1]
+
+
+def now_ms() -> int:
+    return int(datetime.now(timezone.utc).timestamp() * 1000)
+
+
+def check_puzzle(puzzle: str):
+    if puzzle not in PUZZLE_IDS:
+        raise HTTPException(404, "Puzzle no encontrado")
+
+
+SOLVE_FIELDS = {"_id": 0, "id": 1, "t": 1, "p": 1, "s": 1, "d": 1}
+
+
+async def last_solve(user: dict, puzzle: str):
+    rows = await db.times.find({"user_id": user["id"], "puzzle": puzzle}, SOLVE_FIELDS).sort("d", -1).limit(1).to_list(1)
+    if not rows:
+        raise HTTPException(404, "No hay tiempos")
+    return rows[0]
+
+
+@api.get("/times/{puzzle}")
+async def list_times(puzzle: str, user: dict = Depends(current_user)):
+    check_puzzle(puzzle)
+    return await db.times.find({"user_id": user["id"], "puzzle": puzzle}, SOLVE_FIELDS).sort("d", 1).to_list(20000)
+
+
+@api.post("/times/{puzzle}")
+async def add_time(puzzle: str, data: SolveIn, user: dict = Depends(current_user)):
+    check_puzzle(puzzle)
+    # "d" siempre crece, para que el último tiempo sea siempre uno solo
+    prev = await db.times.find({"user_id": user["id"], "puzzle": puzzle}, {"_id": 0, "d": 1}).sort("d", -1).limit(1).to_list(1)
+    d = max(now_ms(), prev[0]["d"] + 1) if prev else now_ms()
+    solve = {"id": str(uuid.uuid4()), **data.model_dump(), "d": d}
+    await db.times.insert_one({**solve, "user_id": user["id"], "puzzle": puzzle})
+    return solve
+
+
+@api.put("/times/{puzzle}/last")
+async def penalize_last(puzzle: str, data: PenaltyIn, user: dict = Depends(current_user)):
+    check_puzzle(puzzle)
+    last = await last_solve(user, puzzle)
+    await db.times.update_one({"id": last["id"], "user_id": user["id"]}, {"$set": {"p": data.p}})
+    return {**last, "p": data.p}
+
+
+@api.delete("/times/{puzzle}/last")
+async def delete_last(puzzle: str, user: dict = Depends(current_user)):
+    check_puzzle(puzzle)
+    last = await last_solve(user, puzzle)
+    await db.times.delete_one({"id": last["id"], "user_id": user["id"]})
+    return {"deleted": last["id"]}
+
+
+@api.post("/times/{puzzle}/import")
+async def import_times(puzzle: str, data: ImportIn, user: dict = Depends(current_user)):
+    """Pasa al perfil los tiempos que se guardaban antes en el navegador."""
+    check_puzzle(puzzle)
+    limit = now_ms()
+    docs = [{"id": str(uuid.uuid4()), "user_id": user["id"], "puzzle": puzzle,
+             **x.model_dump(), "d": min(x.d, limit)} for x in data.times]
+    if docs:
+        await db.times.insert_many(docs)
+    return {"imported": len(docs)}
 
 
 app.include_router(api)

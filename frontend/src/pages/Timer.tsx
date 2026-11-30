@@ -1,6 +1,10 @@
-// Cronómetro al estilo csTimer: mezcla WCA, inspección opcional, medias y tiempos guardados
-// en este navegador (una sesión por puzzle).
+// Cronómetro al estilo csTimer: mezcla WCA, inspección opcional y medias. Los tiempos se guardan
+// en el perfil del usuario (sin sesión, solo mientras la página está abierta). De los tiempos ya
+// hechos solo se puede cambiar el último: +2, DNF o borrarlo.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { api } from "../api";
+import { useAuth } from "../AuthContext";
 import { Net } from "../CaseDiagram";
 import { useI18n } from "../i18n";
 import { PUZZLES, type PuzzleId } from "../puzzles";
@@ -11,10 +15,22 @@ interface Solve { t: number; p: number; s: string; d: number } // p: 0, 2000 (+2
 type Phase = "idle" | "inspect" | "hold" | "ready" | "running";
 
 const HOLD_MS = 300;
-const STORE = (p: string) => `cf-times-${p}`;
-const loadTimes = (p: string): Solve[] => {
-  try { return JSON.parse(localStorage.getItem(STORE(p)) ?? "[]"); } catch { return []; }
-};
+const DAY_MS = 24 * 3600 * 1000;
+// Antes los tiempos se guardaban en el navegador: la primera vez con sesión se pasan al perfil
+const OLD_STORE = (p: string) => `cf-times-${p}`;
+
+async function migrateOldTimes() {
+  for (const { id } of PUZZLES) {
+    const raw = localStorage.getItem(OLD_STORE(id));
+    if (!raw) continue;
+    let list: Solve[] = [];
+    try { list = JSON.parse(raw); } catch { /* datos rotos: se descartan */ }
+    const ok = list.filter((x) => x.t > 0 && x.t < DAY_MS && [0, 2000, -1].includes(x.p) && x.d > 0).slice(-5000)
+      .map((x) => ({ t: Math.round(x.t), p: x.p, s: String(x.s ?? "").slice(0, 2000), d: x.d }));
+    if (ok.length) await api(`/times/${id}/import`, { method: "POST", body: { times: ok } });
+    localStorage.removeItem(OLD_STORE(id));
+  }
+}
 
 const value = (x: Solve) => (x.p < 0 ? Infinity : x.t + x.p);
 
@@ -49,7 +65,8 @@ function bestAvg(list: Solve[], n: number): number | null {
 }
 
 export default function Timer() {
-  const { t } = useI18n();
+  const { t, td } = useI18n();
+  const { user } = useAuth();
   const [puzzle, setPuzzle] = useState<PuzzleId>(() => {
     const p = localStorage.getItem("cf-timer-puzzle");
     return PUZZLES.some((x) => x.id === p) ? (p as PuzzleId) : "3x3";
@@ -57,7 +74,9 @@ export default function Timer() {
   const [inspection, setInspection] = useFlag("cf-timer-insp", false);
   const [showScr, setShowScr] = useFlag("cf-timer-scr", true);   // mostrar la mezcla sugerida
   const [showTime, setShowTime] = useFlag("cf-timer-live", true); // ver el tiempo mientras se resuelve
-  const [times, setTimes] = useState<Solve[]>(() => loadTimes(puzzle));
+  const [times, setTimes] = useState<Solve[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [scr, setScr] = useState(() => scramble(puzzle));
   const [phase, setPhase] = useState<Phase>("idle");
   const [shown, setShown] = useState(0);
@@ -67,15 +86,51 @@ export default function Timer() {
   const st = useRef({ phase: "idle" as Phase, start: 0, inspStart: 0, inspected: false, hold: 0 });
   const go = (p: Phase) => { st.current.phase = p; setPhase(p); };
 
-  const saveTimes = (list: Solve[]) => {
-    setTimes(list);
-    localStorage.setItem(STORE(puzzle), JSON.stringify(list));
+  // Tiempos hechos sin sesión (por ejemplo, mientras el servidor arranca): se suben al perfil
+  // en cuanto se sabe quién es el usuario
+  const unsaved = useRef(new Map<string, Solve[]>());
+
+  // Tiempos del perfil (y, una vez, los que había en el navegador)
+  useEffect(() => {
+    if (!user) {
+      setTimes(unsaved.current.get(puzzle) ?? []);
+      return;
+    }
+    setTimes([]);
+    setError("");
+    let alive = true;
+    setLoading(true);
+    (async () => {
+      await migrateOldTimes().catch(() => { /* se reintenta la próxima vez */ });
+      for (const [pz, list] of unsaved.current) {
+        if (list.length) await api(`/times/${pz}/import`, { method: "POST", body: { times: list } });
+        unsaved.current.delete(pz);
+      }
+      const list = await api<Solve[]>(`/times/${puzzle}`);
+      if (alive) setTimes(list);
+    })()
+      .catch((e) => { if (alive) setError(e.message); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [user, puzzle]);
+
+  // Sin sesión, la lista de este puzzle se guarda aparte para subirla después
+  const keepLocal = (f: (l: Solve[]) => Solve[]) => {
+    if (!user) unsaved.current.set(puzzle, f(unsaved.current.get(puzzle) ?? []));
+  };
+
+  // Las operaciones con el servidor van en orden (guardar, +2, borrar...)
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const send = (path: string, opts: { method: string; body?: unknown }) => {
+    if (!user) return;
+    queue.current = queue.current
+      .then(() => api(path, opts))
+      .catch(() => setError(t("timer.saveError")));
   };
 
   const changePuzzle = (p: PuzzleId) => {
     setPuzzle(p);
     localStorage.setItem("cf-timer-puzzle", p);
-    setTimes(loadTimes(p));
     setScr(scramble(p));
   };
 
@@ -103,7 +158,10 @@ export default function Timer() {
     }
     s.inspected = false;
     setShown(tm);
-    saveTimes([...times, { t: Math.round(tm), p, s: showScr ? scr : "", d: Date.now() }]);
+    const solve = { t: Math.round(tm), p, s: showScr ? scr : "", d: Date.now() };
+    setTimes((l) => [...l, solve]);
+    keepLocal((l) => [...l, solve]);
+    send(`/times/${puzzle}`, { method: "POST", body: { t: solve.t, p: solve.p, s: solve.s } });
     setScr(scramble(puzzle));
     go("idle");
   };
@@ -169,9 +227,18 @@ export default function Timer() {
     return () => window.removeEventListener("pointerdown", tap);
   });
 
-  const setPenalty = (i: number, p: number) => saveTimes(times.map((x, j) => (j === i ? { ...x, p } : x)));
-  const remove = (i: number) => saveTimes(times.filter((_, j) => j !== i));
-  const clearAll = () => { if (window.confirm(t("timer.confirmClear"))) saveTimes([]); };
+  // Solo el último tiempo se puede cambiar o borrar
+  const penalizeLast = (p: number) => {
+    const upd = (l: Solve[]) => l.map((x, j) => (j === l.length - 1 ? { ...x, p } : x));
+    setTimes(upd);
+    keepLocal(upd);
+    send(`/times/${puzzle}/last`, { method: "PUT", body: { p } });
+  };
+  const deleteLast = () => {
+    setTimes((l) => l.slice(0, -1));
+    keepLocal((l) => l.slice(0, -1));
+    send(`/times/${puzzle}/last`, { method: "DELETE" });
+  };
 
   const preview = useMemo(() => {
     try {
@@ -250,24 +317,33 @@ export default function Timer() {
 
         <section>
           <h2>{t("timer.times")}</h2>
-          {times.length === 0 ? (
+          {error && <p className="error small">{td(error)}</p>}
+          {loading ? (
+            <p className="muted">{t("loading")}</p>
+          ) : times.length === 0 ? (
             <p className="muted">{t("timer.empty")}</p>
           ) : (
-            <ol className="times" reversed>
-              {[...times].map((x, i) => ({ x, i })).reverse().map(({ x, i }) => (
-                <li key={x.d + "-" + i} title={x.s}>
+            <ul className="times">
+              {times.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => (
+                <li key={i} title={x.s}>
+                  <span className="num">{i + 1}-</span>
                   <span className="tm">{x.p < 0 ? `DNF (${fmt(x.t)})` : fmt(x.t + x.p) + (x.p ? "+" : "")}</span>
-                  <span className="tm-actions">
-                    <button className={x.p === 2000 ? "on" : ""} onClick={() => setPenalty(i, x.p === 2000 ? 0 : 2000)}>+2</button>
-                    <button className={x.p < 0 ? "on" : ""} onClick={() => setPenalty(i, x.p < 0 ? 0 : -1)}>DNF</button>
-                    <button onClick={() => remove(i)} title={t("timer.delete")}>✕</button>
-                  </span>
+                  {i === times.length - 1 && (
+                    <span className="tm-actions">
+                      <button className={x.p === 2000 ? "on" : ""} onClick={() => penalizeLast(x.p === 2000 ? 0 : 2000)}>+2</button>
+                      <button className={x.p < 0 ? "on" : ""} onClick={() => penalizeLast(x.p < 0 ? 0 : -1)}>DNF</button>
+                      <button onClick={deleteLast} title={t("timer.delete")}>✕</button>
+                    </span>
+                  )}
                 </li>
               ))}
-            </ol>
+            </ul>
           )}
-          {times.length > 0 && <button className="link" onClick={clearAll}>{t("timer.clear")}</button>}
-          <p className="muted small">{t("timer.saved")}</p>
+          {user ? (
+            <p className="muted small">{t("timer.savedProfile")}</p>
+          ) : (
+            <p className="muted small"><Link to="/login">{t("case.login")}</Link>{t("timer.loginRest")}</p>
+          )}
         </section>
 
         {showScr && (

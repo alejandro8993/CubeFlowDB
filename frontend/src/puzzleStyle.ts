@@ -25,6 +25,8 @@ export const ALG_SCHEME = [COLORS[1], COLORS[0], COLORS[3], COLORS[2], COLORS[4]
 // Colores de los diagramas 2D (letras del JSON de algoritmos)
 export const LETTER_COLORS: Record<string, number> = {
   Y: COLORS[3], W: COLORS[2], G: COLORS[4], B: COLORS[5], O: COLORS[1], R: COLORS[0], X: MASK,
+  // resto de colores del Megaminx
+  S: MEGA_COLORS[1], E: MEGA_COLORS[7], P: MEGA_COLORS[8], K: MEGA_COLORS[9], L: MEGA_COLORS[10], C: MEGA_COLORS[11],
 };
 export const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
 

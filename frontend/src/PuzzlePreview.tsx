@@ -194,9 +194,10 @@ function buildSquare1() {
       prism(pts, -1, -0.39, null, COLORS[3]); // capa inferior
     }
 
-  // Capa del medio: dos mitades (delantera y trasera)
-  prism([[-1, 0], [1, 0], [1, 1], [-1, 1]], -0.37, 0.37, null, null);
-  prism([[-1, -1], [1, -1], [1, 0], [-1, 0]], -0.37, 0.37, null, null);
+  // Capa del medio: dos mitades separadas por el corte, que pasa por el centro a 15° y coincide
+  // con las juntas de las capas de arriba y abajo: en la cara roja queda a un lado y en la naranja, al otro
+  prism([[-1, -t], [1, t], [1, 1], [-1, 1]], -0.37, 0.37, null, null);
+  prism([[-1, -1], [1, -1], [1, t], [-1, -t]], -0.37, 0.37, null, null);
 
   g.add(new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.9, 1.8), dark));
   return g;

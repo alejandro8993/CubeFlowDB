@@ -80,6 +80,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 @media (max-width: 800px) { .case-layout { grid-template-columns: 1fr; } }
 .case-layout h2 { margin: 0 0 4px; }
 .viewer .cube { width: 100%; height: 360px; cursor: grab; background: #000; border: 1px solid #222; border-radius: 16px; overflow: hidden; }
+.viewer .flat { display: flex; align-items: center; justify-content: center; height: 360px; background: #000; border: 1px solid #222; border-radius: 16px; }
+.viewer .flat { padding: 16px; box-sizing: border-box; }
 .moves { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
 .mv { padding: 3px 8px; font-family: ui-monospace, Menlo, monospace; font-size: 0.9rem; border-radius: 6px; }
 .mv.done { background: #1e2a44; border-color: #2f5fd0; color: #9dbcff; }
@@ -108,3 +110,33 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .link { background: none; border: none; color: #8ab4ff; }
 .fav-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 button:disabled { opacity: 0.6; cursor: wait; }
+/* Cronómetro */
+.timer-banner { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 22px; border: 1px solid #2f5fd0; border-radius: 14px; background: linear-gradient(90deg, #0f1a33, #000); color: #eee; transition: border-color 0.2s, transform 0.2s; }
+.timer-banner:hover { border-color: #8ab4ff; transform: translateY(-1px); }
+.timer-banner strong { display: block; font-size: 1.1rem; }
+.timer-banner small { color: #8a8f98; }
+.timer-icon { font-size: 1.8rem; }
+.timer-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.timer-bar .title { margin-right: auto; }
+.check { display: flex; align-items: center; gap: 6px; color: #ccc; }
+.scramble { font-family: ui-monospace, Menlo, monospace; font-size: 1.15rem; line-height: 1.6; text-align: center; white-space: pre-wrap; word-break: break-word; margin: 18px 0 4px; color: #ddd; }
+.clock { font-size: clamp(4rem, 16vw, 9rem); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; padding: 18px 0; user-select: none; -webkit-user-select: none; touch-action: none; cursor: pointer; }
+.clock.hold { color: #ff5252; }
+.clock.ready { color: #3ddc84; }
+.clock.inspect { color: #ffd400; }
+.center { text-align: center; }
+.timer.busy .hide-busy { visibility: hidden; }
+.timer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 12px; }
+.timer-grid h2 { font-size: 1.1rem; margin: 0 0 8px; }
+.stats { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats th, .stats td { padding: 4px 12px 4px 0; text-align: right; }
+.stats th:first-child, .stats td:first-child { text-align: left; color: #8a8f98; }
+.stats th { color: #8a8f98; font-weight: 500; }
+.times { max-height: 340px; overflow-y: auto; margin: 0; padding-left: 38px; }
+.times li { padding: 3px 0; border-bottom: 1px solid #1a1a1a; }
+.times li > * { vertical-align: middle; }
+.tm { display: inline-block; min-width: 96px; font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.tm-actions { display: inline-flex; gap: 4px; }
+.tm-actions button { padding: 1px 7px; font-size: 0.78rem; border-radius: 6px; }
+.tm-actions button.on { background: #1e2a44; border-color: #2f5fd0; color: #9dbcff; }
+.scramble-img { height: 230px; }

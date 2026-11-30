@@ -25,6 +25,13 @@ export default function Home() {
   const { t } = useI18n();
   return (
     <>
+      <Link to="/cronometro" className="timer-banner">
+        <span className="timer-icon" aria-hidden="true">⏱</span>
+        <span>
+          <strong>{t("home.timer")}</strong>
+          <small>{t("home.timerSub")}</small>
+        </span>
+      </Link>
       <h1 className="title">{t("home.title")}</h1>
       <p className="muted">{t("home.sub")}</p>
       <div className="grid">

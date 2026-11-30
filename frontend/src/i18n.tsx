@@ -8,6 +8,30 @@ export const LANGS: Lang[] = ["es", "en"];
 
 const UI = {
   "nav.favorites": ["Favoritos", "Favorites"],
+  "nav.timer": ["Cronómetro", "Timer"],
+  "home.timer": ["Cronómetro", "Timer"],
+  "home.timerSub": ["Mide tus tiempos con mezclas al estilo WCA, inspección de 15 s y medias de 5 y de 12.", "Time your solves with WCA-style scrambles, 15 s inspection and averages of 5 and 12."],
+  "timer.title": ["Cronómetro", "Timer"],
+  "timer.puzzle": ["Puzzle", "Puzzle"],
+  "timer.inspection": ["Inspección de 15 s", "15 s inspection"],
+  "timer.new": ["Nueva mezcla", "New scramble"],
+  "timer.hint": ["Mantén pulsada la barra espaciadora (en el móvil, el tiempo) hasta que se ponga verde y suelta para empezar. Cualquier tecla lo para; Esc cancela.", "Hold the space bar (on mobile, the time) until it turns green, then release to start. Any key stops it; Esc cancels."],
+  "timer.hintInspect": ["Pulsa la barra espaciadora para empezar la inspección; luego mantenla pulsada hasta que se ponga verde y suelta para empezar.", "Press the space bar to start inspection, then hold it until it turns green and release to start."],
+  "timer.stats": ["Estadísticas", "Statistics"],
+  "timer.current": ["Actual", "Current"],
+  "timer.best": ["Mejor", "Best"],
+  "timer.single": ["Tiempo", "Single"],
+  "timer.aoN": ["Media de {n}", "Average of {n}"],
+  "timer.mean": ["Media de todos", "Overall mean"],
+  "timer.count": ["Resoluciones", "Solves"],
+  "timer.times": ["Tiempos", "Times"],
+  "timer.empty": ["Aún no hay tiempos de este puzzle.", "No times for this puzzle yet."],
+  "timer.delete": ["Borrar", "Delete"],
+  "timer.clear": ["Borrar todos los tiempos", "Delete all times"],
+  "timer.confirmClear": ["¿Borrar todos los tiempos de este puzzle?", "Delete all times for this puzzle?"],
+  "timer.saved": ["Los tiempos se guardan en este navegador.", "Times are saved in this browser."],
+  "timer.previewTitle": ["Mezcla", "Scramble"],
+  "timer.preview": ["Así queda el puzzle después de hacer la mezcla.", "The puzzle after applying the scramble."],
   "nav.logout": ["Salir", "Log out"],
   "nav.login": ["Entrar", "Log in"],
   "lang.label": ["Idioma", "Language"],
@@ -140,6 +164,19 @@ const DATA_EN: Record<string, string> = {
   "La última capa tiene una permutación imposible en un 3x3. 22 casos: la paridad sola o combinada con un PLL.":
     "The last layer has a permutation that is impossible on a 3x3. 22 cases: parity alone or combined with a PLL.",
   "Paridad al emparejar las dos últimas aristas (L2E).": "Parity when pairing the last two edges (L2E).",
+  // Métodos y pasos de Pyraminx, Skewb, Megaminx y Square-1
+  "El método por capas para aprender a resolver el Pyraminx.": "The layer-by-layer method to learn how to solve the Pyraminx.",
+  "El método por capas para aprender a resolver el Skewb.": "The layer-by-layer method to learn how to solve the Skewb.",
+  "El método por capas para aprender a resolver el Megaminx.": "The layer-by-layer method to learn how to solve the Megaminx.",
+  "El método por capas para aprender a resolver el Square-1.": "The layer-by-layer method to learn how to solve the Square-1.",
+  "Primero gira las puntas y junta los centros (es intuitivo). Después coloca las aristas de la cara de abajo y termina con la última capa.":
+    "First turn the tips and match the centers (this part is intuitive). Then place the bottom-face edges and finish with the last layer.",
+  "Haz la primera capa (el centro y sus cuatro esquinas) de forma intuitiva. Después coloca las esquinas de arriba y, por último, los centros.":
+    "Build the first layer (the center and its four corners) intuitively. Then place the top corners and, finally, the centers.",
+  "Las primeras capas se hacen de forma intuitiva, como en el 3x3. La última capa va en cuatro pasos: estrella amarilla, aristas, colocar las esquinas y orientarlas.":
+    "The first layers are solved intuitively, like on the 3x3. The last layer takes four steps: yellow star, edges, placing the corners and orienting them.",
+  "Primero devuelve el puzzle a forma de cubo. Luego lleva cada pieza a su capa, coloca esquinas y aristas y, si hace falta, arregla la paridad.":
+    "First bring the puzzle back to cube shape. Then move each piece to its layer, place the corners and edges and, if needed, fix the parity.",
   // Grupos
   "Primera capa": "First layer",
   "Centros": "Centers",
@@ -176,6 +213,15 @@ const DATA_EN: Record<string, string> = {
   "Esquinas adyacentes": "Adjacent corners",
   "Esquinas diagonales": "Diagonal corners",
   "Aristas": "Edges",
+  "Última capa": "Last layer",
+  "Esquinas de arriba": "Top corners",
+  "Estrella amarilla": "Yellow star",
+  "Colocar esquinas": "Place the corners",
+  "Orientar esquinas": "Orient the corners",
+  "Forma de cubo": "Cube shape",
+  "Orientación": "Orientation",
+  "Permutación": "Permutation",
+  "Paridad": "Parity",
   // Casos
   "Arista arriba, blanco hacia arriba": "Edge on top, white facing up",
   "Arista arriba, blanco hacia delante": "Edge on top, white facing front",
@@ -210,6 +256,30 @@ const DATA_EN: Record<string, string> = {
   "Últimas dos aristas": "Last two edges",
   "Paridad de OLL": "OLL parity",
   "Paridad de PLL": "PLL parity",
+  "Dos aristas giradas": "Two flipped edges",
+  "Tres aristas y dos giradas (horario)": "Three edges, two flipped (clockwise)",
+  "Tres aristas y dos giradas (antihorario)": "Three edges, two flipped (counterclockwise)",
+  "Ninguna esquina amarilla arriba": "No yellow corner on top",
+  "Dos esquinas amarillas arriba": "Two yellow corners on top",
+  "Tres centros (horario)": "Three centers (clockwise)",
+  "Tres centros (antihorario)": "Three centers (counterclockwise)",
+  "Tres centros con el de arriba": "Three centers including the top one",
+  "Dos parejas enfrentadas (H)": "Two opposite pairs (H)",
+  "Dos parejas contiguas (Z)": "Two adjacent pairs (Z)",
+  "Dos aristas juntas": "Two adjacent edges",
+  "Dos aristas separadas": "Two separated edges",
+  "Cuatro aristas": "Four edges",
+  "Cinco aristas": "Five edges",
+  "Tres esquinas (horario)": "Three corners (clockwise)",
+  "Tres esquinas (antihorario)": "Three corners (counterclockwise)",
+  "Dos esquinas juntas": "Two adjacent corners",
+  "Dos esquinas separadas": "Two separated corners",
+  "Tres esquinas": "Three corners",
+  "Capa del medio": "Middle layer",
+  "Esquinas a su capa": "Corners to their layer",
+  "Aristas a su capa": "Edges to their layer",
+  "Dos esquinas de abajo": "Two bottom corners",
+  "Aristas cruzadas": "Crossed edges",
   // Descripciones de casos
   "Arista blanca a su sitio en la cara de abajo (blanco abajo, amarillo arriba).":
     "Bring the white edge to its place on the bottom face (white on bottom, yellow on top).",
@@ -249,6 +319,54 @@ const DATA_EN: Record<string, string> = {
   "esquinas adyacentes": "adjacent corners",
   "esquinas diagonales": "diagonal corners",
   "resuelta": "solved",
+  "Coloca las aristas de la cara de abajo desde la capa de arriba.": "Place the bottom-face edges from the top layer.",
+  "Las tres aristas de arriba tienen que moverse en sentido horario (visto desde arriba).":
+    "The three top edges must move clockwise (seen from above).",
+  "Las tres aristas de arriba tienen que moverse en sentido antihorario (visto desde arriba).":
+    "The three top edges must move counterclockwise (seen from above).",
+  "Las aristas están en su sitio, pero dos están giradas.": "The edges are in place, but two of them are flipped.",
+  "Las aristas de arriba tienen que moverse en sentido horario y dos de ellas están giradas.":
+    "The top edges must move clockwise and two of them are flipped.",
+  "Las aristas de arriba tienen que moverse en sentido antihorario y dos de ellas están giradas.":
+    "The top edges must move counterclockwise and two of them are flipped.",
+  "Con la primera capa hecha, coloca las cuatro esquinas de arriba (los centros dan igual).":
+    "With the first layer done, place the four top corners (the centers don't matter yet).",
+  "Tres centros de los lados tienen que moverse en sentido horario (visto desde arriba).":
+    "Three side centers must move clockwise (seen from above).",
+  "Tres centros de los lados tienen que moverse en sentido antihorario (visto desde arriba).":
+    "Three side centers must move counterclockwise (seen from above).",
+  "El centro de arriba y los de delante y detrás están cambiados entre sí.":
+    "The top, front and back centers are swapped among themselves.",
+  "Los centros de los lados están cambiados con el de enfrente.": "Each side center is swapped with the opposite one.",
+  "Los centros de los lados están cambiados por parejas con el de al lado.":
+    "The side centers are swapped in pairs with their neighbors.",
+  "Dos aristas no contiguas sin orientar.": "Two non-adjacent edges are not oriented.",
+  "Dos aristas contiguas sin orientar.": "Two adjacent edges are not oriented.",
+  "Cuatro aristas sin orientar: se hace en dos pasos.": "Four edges are not oriented: it takes two steps.",
+  "Tres aristas tienen que moverse en sentido horario (visto desde arriba).":
+    "Three edges must move clockwise (seen from above).",
+  "Tres aristas tienen que moverse en sentido antihorario (visto desde arriba).":
+    "Three edges must move counterclockwise (seen from above).",
+  "Las cinco aristas están fuera de su sitio.": "All five edges are out of place.",
+  "Tres esquinas tienen que moverse en sentido horario (visto desde arriba).":
+    "Three corners must move clockwise (seen from above).",
+  "Tres esquinas tienen que moverse en sentido antihorario (visto desde arriba).":
+    "Three corners must move counterclockwise (seen from above).",
+  "Dos esquinas contiguas giradas.": "Two adjacent corners are twisted.",
+  "Dos esquinas no contiguas giradas.": "Two non-adjacent corners are twisted.",
+  "Tres esquinas giradas.": "Three corners are twisted.",
+  "Arriba y abajo ya tienen forma de cubo, pero la capa del medio no está cuadrada.":
+    "Top and bottom are already cube-shaped, but the middle layer is not square.",
+  "Una esquina blanca arriba y una amarilla abajo, las dos delante a la derecha: el algoritmo las cambia de capa (y también una arista, que se arregla en el paso siguiente).":
+    "A white corner on top and a yellow one on the bottom, both at the front right: the algorithm swaps their layers (and also an edge, fixed in the next step).",
+  "Una arista amarilla abajo y una blanca arriba: ponlas a la derecha (arriba y abajo) y cámbialas.":
+    "A yellow edge on the bottom and a white one on top: put them on the right (top and bottom) and swap them.",
+  "Las dos esquinas de abajo de delante están cambiadas (también la arista de delante con la de la izquierda, que se arreglan después).":
+    "The two front bottom corners are swapped (as are the front and left edges, which are fixed later).",
+  "Cambia la arista de la derecha con la de atrás, arriba y abajo a la vez.":
+    "Swaps the right edge with the back one, on top and bottom at the same time.",
+  "Solo quedan dos aristas cambiadas: es la paridad del Square-1. Después, vuelve a permutar las aristas.":
+    "Only two edges are left swapped: this is the Square-1 parity. Afterwards, permute the edges again.",
   // Errores del servidor
   "Inicia sesión para hacer esto": "Log in to do this",
   "Ese email ya está registrado": "That email is already registered",

@@ -7,6 +7,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import MethodPage from "./pages/MethodPage";
 import Puzzle from "./pages/Puzzle";
+import Timer from "./pages/Timer";
 
 
 function Logo() {
@@ -31,6 +32,7 @@ export default function App() {
           <span>CubeFlow</span>
         </Link>
         <nav>
+          <Link to="/cronometro">{t("nav.timer")}</Link>
           <Link to="/favoritos">{t("nav.favorites")}</Link>
           {user ? (
             <>
@@ -56,6 +58,7 @@ export default function App() {
           <Route path="/metodo/:id" element={<MethodPage />} />
           <Route path="/caso/:id" element={<CasePage />} />
           <Route path="/favoritos" element={<Favorites />} />
+          <Route path="/cronometro" element={<Timer />} />
           <Route path="/login" element={<Login />} />
           <Route path="*" element={<Home />} />
         </Routes>

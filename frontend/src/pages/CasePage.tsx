@@ -5,6 +5,8 @@ import { useAuth } from "../AuthContext";
 import CaseDiagram from "../CaseDiagram";
 import CubeViewer from "../CubeViewer";
 import { useI18n } from "../i18n";
+import type { SimId } from "../sim";
+import StepViewer from "../StepViewer";
 import type { Alg, CaseDetail } from "../types";
 
 export default function CasePage() {
@@ -31,6 +33,7 @@ export default function CasePage() {
   if (!c) return <p className="muted">{t("loading")}</p>;
 
   const alg = c.algs.find((a) => a.id === sel) ?? c.algs[0];
+  const cube = /^\dx\d$/.test(c.set.puzzle); // los cubos NxN se ven en 3D; el resto, paso a paso en 2D
   const play = alg ? `${alg.pre} ${alg.moves} ${alg.post}`.trim() : "";
 
   const needLogin = () => {
@@ -77,12 +80,14 @@ export default function CasePage() {
 
       <div className="case-layout">
         <div>
-          {alg ? (
+          {!alg ? (
+            <p className="muted">{t("case.noAlgs")}</p>
+          ) : cube ? (
             <CubeViewer n={c.n} setup={c.setup} alg={play} mask={c.mask} />
           ) : (
-            <p className="muted">{t("case.noAlgs")}</p>
+            <StepViewer puzzle={c.set.puzzle as SimId} setup={c.setup} alg={play} />
           )}
-          <p className="muted small">{t("case.drag")}</p>
+          {cube && <p className="muted small">{t("case.drag")}</p>}
         </div>
 
         <div>

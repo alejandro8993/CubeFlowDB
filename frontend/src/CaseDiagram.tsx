@@ -1,21 +1,28 @@
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { LETTER_COLORS, DARK, hex } from "./puzzleStyle";
+import { draw } from "./sim";
 
+// Cubos NxN: vista "top" o "iso" con las caras u, f, r (b, l). Resto de puzzles: una vista
+// desplegada ("pyraminx", "skewb", "megaminx", "megaminx-top", "square1", "cube3"...) con las
+// letras de cada pegatina en "s".
 export interface Diagram {
-  view: "top" | "iso";
-  n: number;
-  u: string;
-  f: string;
-  r: string;
+  view: string;
+  n?: number;
+  u?: string;
+  f?: string;
+  r?: string;
   b?: string;
   l?: string;
+  s?: string;
   arrows?: number[][]; // [x1, y1, x2, y2, doble] en casillas de la cara de arriba (0..n)
 }
+
+type CubeDiagram = Diagram & { n: number; u: string; f: string; r: string };
 
 const col = (ch: string) => hex(LETTER_COLORS[ch] ?? LETTER_COLORS.X);
 
 // Vista superior: cara de arriba + franja de cada lado (OLL, PLL, ZBLL, 1LLL, paridades)
-function Top({ d, size }: { d: Diagram; size: number }) {
+function Top({ d, size }: { d: CubeDiagram; size: number }) {
   const n = d.n;
   const strip = 0.32;
   const gap = 0.12;
@@ -83,7 +90,7 @@ function Arrows({ arrows, s, o }: { arrows: number[][]; s: number; o: number }) 
 }
 
 // Vista isométrica: arriba, delante y derecha (F2L y primeras capas)
-function Iso({ d, size }: { d: Diagram; size: number }) {
+function Iso({ d, size }: { d: CubeDiagram; size: number }) {
   const n = d.n;
   const c30 = Math.cos(Math.PI / 6), s30 = 0.5;
   const P = (x: number, y: number, z: number): [number, number] => [(x - z) * c30, (x + z) * s30 - y];
@@ -115,6 +122,30 @@ function Iso({ d, size }: { d: Diagram; size: number }) {
   );
 }
 
+// Vista desplegada de los demás puzzles (y de los cubos en el cronómetro)
+// fluid: ocupa el contenedor (100 % de ancho y alto) en vez de un cuadrado de `size`
+export function Net({ view, s, size = 120, fluid = false }: { view: string; s: string; size?: number; fluid?: boolean }) {
+  const { polys, box } = useMemo(() => draw(view, s), [view, s]);
+  const [x0, y0, x1, y1] = box;
+  const pad = Math.max(x1 - x0, y1 - y0) * 0.04;
+  const sw = Math.max(x1 - x0, y1 - y0) * 0.012;
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg" role="img" width={fluid ? "100%" : size} height={fluid ? "100%" : size}
+      viewBox={`${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`}
+    >
+      {polys.map((p, i) => (
+        <polygon
+          key={i} points={p.pts.map((q) => q.join(",")).join(" ")} fill={col(p.c)}
+          stroke={hex(DARK)} strokeWidth={sw} strokeLinejoin="round"
+        />
+      ))}
+    </svg>
+  );
+}
+
 export default function CaseDiagram({ d, size = 120 }: { d: Diagram; size?: number }) {
-  return d.view === "iso" ? <Iso d={d} size={size} /> : <Top d={d} size={size} />;
+  if (d.s !== undefined) return <Net view={d.view} s={d.s} size={size} />;
+  const c = d as CubeDiagram;
+  return d.view === "iso" ? <Iso d={c} size={size} /> : <Top d={c} size={size} />;
 }

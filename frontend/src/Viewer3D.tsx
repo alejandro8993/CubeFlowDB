@@ -3,7 +3,7 @@
 // con la vista desplegada).
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { DARK, facelet, LETTER_COLORS, mat, MASK } from "./puzzleStyle";
+import { DARK, facelet, LETTER_COLORS, mat, MASK, SIM_SPEED } from "./puzzleStyle";
 import { animate, makeScene } from "./scene3d";
 import { sticker, type SimId } from "./sim";
 import { centroid, cross, dot, sub, unit, type V3 } from "./sim/geom";
@@ -80,7 +80,7 @@ export default function Viewer3D({ puzzle, keys, toks, pos, speed }: Props) {
     last.current = { pos, keys };
     const a = api.current;
     if (!a || !keys.length) return;
-    if (prev.keys === keys && pos === prev.pos + 1 && toks[prev.pos]) a.turn(toks[prev.pos], 450 / speed, keys[pos]);
+    if (prev.keys === keys && pos === prev.pos + 1 && toks[prev.pos]) a.turn(toks[prev.pos], 450 / (speed * SIM_SPEED), keys[pos]);
     else a.paint(keys[pos]);
   }, [pos, keys, toks, speed]);
 

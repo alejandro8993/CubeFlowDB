@@ -3,7 +3,7 @@
 // alrededor del eje perpendicular al corte.
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { LETTER_COLORS, prism } from "./puzzleStyle";
+import { LETTER_COLORS, prism, SIM_SPEED } from "./puzzleStyle";
 import { animate, makeScene } from "./scene3d";
 import { SQ1_AXIS, SQ1_PIECES, SQ1_START, sq1Tokens, sq1Where, type Sq1 } from "./sim/square1";
 
@@ -107,7 +107,7 @@ export default function Square1Viewer3D({ states, toks, pos, speed }: Props) {
     last.current = { pos, states };
     const a = api.current;
     if (!a || !states.length) return;
-    if (prev.states === states && pos === prev.pos + 1 && toks[prev.pos]) a.turn(toks[prev.pos], states[prev.pos], states[pos], 500 / speed);
+    if (prev.states === states && pos === prev.pos + 1 && toks[prev.pos]) a.turn(toks[prev.pos], states[prev.pos], states[pos], 500 / (speed * SIM_SPEED));
     else a.show(states[pos]);
   }, [pos, states, toks, speed]);
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useI18n } from "./i18n";
 import { parse, tokens, type Move } from "./moves";
-import { ALG_SCHEME, addLights, makeCubie, type Mask } from "./puzzleStyle";
+import { ALG_SCHEME, SIM_SPEED, addLights, makeCubie, type Mask } from "./puzzleStyle";
 
 interface Props {
   n: number;        // tamaño del cubo (2-5)
@@ -179,11 +179,11 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
     if (!e) return;
     const my = ++run.current;
     let k = pos >= moves.length ? 0 : pos;
-    if (k === 0) { show(0); await sleep(400); }
+    if (k === 0) { show(0); await sleep(400 / SIM_SPEED); }
     setPlaying(true);
     for (; k < moves.length; k++) {
       if (my !== run.current) return;
-      await e.turn(moves[k], 300 / speed);
+      await e.turn(moves[k], 300 / (speed * SIM_SPEED));
       if (my !== run.current) return;
       setPos(k + 1);
     }

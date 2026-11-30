@@ -8,6 +8,9 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 export const FIT = 0.965;      // tamaño de cada pieza (pyraminx, megaminx, skewb, square-1)
 export const RELIEF = 0.004;   // altura del relieve de las piezas
 export const CUBE_FIT = 0.985; // separación en 2x2, 3x3, 4x4 y 5x5: 1 = sin hueco
+// Velocidad de las simulaciones de los casos (1 = la original; 0.7 = un 30 % más lentas).
+// Todas las duraciones de las animaciones se dividen entre este valor.
+export const SIM_SPEED = 0.7;
 
 // Orden de caras: +x, -x, +y, -y, +z, -z  =  R, L, U, D, F, B
 export const COLORS = [0xd7261e, 0xff7a00, 0xf2f2f0, 0xffd400, 0x00a650, 0x0b5fc4];

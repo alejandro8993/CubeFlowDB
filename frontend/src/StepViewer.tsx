@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Net } from "./CaseDiagram";
 import { useI18n } from "./i18n";
+import { SIM_SPEED } from "./puzzleStyle";
 import { getSim, type SimId } from "./sim";
 import type { Sq1 } from "./sim/square1";
 import Square1Viewer3D from "./Square1Viewer3D";
@@ -56,7 +57,7 @@ export default function StepViewer({ puzzle, setup, alg }: Props) {
       k++;
       setPos(k);
       if (k >= toks.length) stop();
-    }, 600 / speed);
+    }, 600 / (speed * SIM_SPEED));
   };
   const stepTo = (k: number) => { stop(); setPos(Math.max(0, Math.min(toks.length, k))); };
 

@@ -69,7 +69,8 @@ export function getSim(id: SimId, scheme: "alg" | "wca" = "alg"): Sim {
 }
 
 // ---------- Vistas ----------
-interface ViewDef { puzzle: SimId; tree: NetNode[]; up: V3[]; only?: (i: number) => boolean }
+// gap: separación entre caras en la red (en las unidades de cada puzzle)
+interface ViewDef { puzzle: SimId; tree: NetNode[]; up: V3[]; gap: number; only?: (i: number) => boolean }
 
 const CUBE_TREE: NetNode[] = [
   { face: 4 }, { face: 2, parent: 4 }, { face: 3, parent: 4 }, { face: 1, parent: 4 },
@@ -77,14 +78,14 @@ const CUBE_TREE: NetNode[] = [
 ];
 
 function viewDef(view: string): ViewDef {
-  if (view.startsWith("cube")) return { puzzle: `${view[4]}x${view[4]}` as SimId, tree: CUBE_TREE, up: [[0, 1, 0]] };
-  if (view === "skewb") return { puzzle: "skewb", tree: CUBE_TREE, up: [[0, 1, 0]] };
+  if (view.startsWith("cube")) return { puzzle: `${view[4]}x${view[4]}` as SimId, tree: CUBE_TREE, up: [[0, 1, 0]], gap: 0.12 * +view[4] };
+  if (view === "skewb") return { puzzle: "skewb", tree: CUBE_TREE, up: [[0, 1, 0]], gap: 0.24 };
   if (view === "pyraminx")
-    return { puzzle: "pyraminx", tree: [{ face: 0 }, { face: 1, parent: 0 }, { face: 2, parent: 0 }, { face: 3, parent: 0 }], up: [[0, 1, 0]] };
+    return { puzzle: "pyraminx", tree: [{ face: 0 }, { face: 1, parent: 0 }, { face: 2, parent: 0 }, { face: 3, parent: 0 }], up: [[0, 1, 0]], gap: 0.3 };
   if (view === "megaminx" || view === "megaminx-top") {
     const tree: NetNode[] = [{ face: 0 }, ...[1, 2, 3, 4, 5].map((f) => ({ face: f, parent: 0 }))];
-    if (view === "megaminx") tree.push({ face: 11, offset: [6.2, 0] }, ...[6, 7, 8, 9, 10].map((f) => ({ face: f, parent: 11 })));
-    const def: ViewDef = { puzzle: "megaminx", tree, up: [[0, 0, -1], [0, 0, 1]] };
+    if (view === "megaminx") tree.push({ face: 11, offset: [6.6, 0] }, ...[6, 7, 8, 9, 10].map((f) => ({ face: f, parent: 11 })));
+    const def: ViewDef = { puzzle: "megaminx", tree, up: [[0, 0, -1], [0, 0, 1]], gap: view === "megaminx" ? 0.16 : 0.1 };
     if (view === "megaminx-top") {
       // capa de arriba: la cara U y las 15 pegatinas de las caras vecinas que giran con ella
       const P = sticker("megaminx");
@@ -110,16 +111,22 @@ export function viewFacelets(view: string): number[] {
   return r;
 }
 
-export interface Drawing { polys: { pts: P2[]; c: string }[]; box: [number, number, number, number]; extra?: Drawing["polys"] }
+// polys: pegatinas · backs: fondo oscuro de cada cara completa (para que se vea dónde empieza y acaba)
+export interface Drawing { polys: { pts: P2[]; c: string }[]; box: [number, number, number, number]; backs?: P2[][] }
 
-const shapeCache = new Map<string, P2[][]>();
-function viewShapes(view: string): P2[][] {
+const shapeCache = new Map<string, { stickers: P2[][]; backs: P2[][] }>();
+function viewShapes(view: string) {
   let r = shapeCache.get(view);
   if (!r) {
     const def = viewDef(view);
     const P = sticker(def.puzzle);
-    const maps = unfold(P.faces, def.tree, def.up);
-    r = viewFacelets(view).map((i) => P.facelets[i].pts.map(maps.get(P.facelets[i].face)!));
+    const maps = unfold(P.faces, def.tree, def.up, def.gap);
+    const idx = viewFacelets(view);
+    const stickers = idx.map((i) => P.facelets[i].pts.map(maps.get(P.facelets[i].face)!));
+    // fondo solo para las caras que se ven enteras
+    const full = def.tree.map((nd) => nd.face).filter((f) => P.facelets.every((x, i) => x.face !== f || idx.includes(i)));
+    const backs = full.map((f) => P.faces[f].pts.map(maps.get(f)!));
+    r = { stickers, backs };
     shapeCache.set(view, r);
   }
   return r;
@@ -169,7 +176,7 @@ function sq1Drawing(key: string): Drawing {
 
 export function draw(view: string, s: string): Drawing {
   if (view === "square1") return sq1Drawing(s);
-  const shapes = viewShapes(view);
-  const polys = shapes.map((pts, i) => ({ pts, c: s[i] ?? "X" }));
-  return { polys, box: boxOf(polys) };
+  const { stickers, backs } = viewShapes(view);
+  const polys = stickers.map((pts, i) => ({ pts, c: s[i] ?? "X" }));
+  return { polys, backs, box: boxOf([...polys, ...backs.map((pts) => ({ pts }))]) };
 }

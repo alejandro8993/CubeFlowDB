@@ -18,6 +18,13 @@ const loadTimes = (p: string): Solve[] => {
 
 const value = (x: Solve) => (x.p < 0 ? Infinity : x.t + x.p);
 
+// Opción sí/no guardada en este navegador
+function useFlag(key: string, initial: boolean) {
+  const [v, setV] = useState(() => { const s = localStorage.getItem(key); return s === null ? initial : s === "1"; });
+  const set = (x: boolean) => { setV(x); localStorage.setItem(key, x ? "1" : "0"); };
+  return [v, set] as const;
+}
+
 export function fmt(ms: number | null) {
   if (ms === null) return "—";
   if (!Number.isFinite(ms)) return "DNF";
@@ -47,7 +54,9 @@ export default function Timer() {
     const p = localStorage.getItem("cf-timer-puzzle");
     return PUZZLES.some((x) => x.id === p) ? (p as PuzzleId) : "3x3";
   });
-  const [inspection, setInspection] = useState(() => localStorage.getItem("cf-timer-insp") === "1");
+  const [inspection, setInspection] = useFlag("cf-timer-insp", false);
+  const [showScr, setShowScr] = useFlag("cf-timer-scr", true);   // mostrar la mezcla sugerida
+  const [showTime, setShowTime] = useFlag("cf-timer-live", true); // ver el tiempo mientras se resuelve
   const [times, setTimes] = useState<Solve[]>(() => loadTimes(puzzle));
   const [scr, setScr] = useState(() => scramble(puzzle));
   const [phase, setPhase] = useState<Phase>("idle");
@@ -94,7 +103,7 @@ export default function Timer() {
     }
     s.inspected = false;
     setShown(tm);
-    saveTimes([...times, { t: Math.round(tm), p, s: scr, d: Date.now() }]);
+    saveTimes([...times, { t: Math.round(tm), p, s: showScr ? scr : "", d: Date.now() }]);
     setScr(scramble(puzzle));
     go("idle");
   };
@@ -183,7 +192,7 @@ export default function Timer() {
   const last = times[times.length - 1];
   const inspLeft = 15 - Math.floor(insp / 1000);
   const display =
-    phase === "running" ? fmt(shown)
+    phase === "running" ? (showTime ? fmt(shown) : t("timer.solving"))
       : phase === "inspect" || (st.current.inspected && (phase === "hold" || phase === "ready"))
         ? (insp > 17000 ? "DNF" : insp > 15000 ? "+2" : String(Math.max(1, inspLeft)))
         : last && shown ? (last.p < 0 ? "DNF" : fmt(last.t + last.p) + (last.p ? "+" : "")) : fmt(shown);
@@ -195,17 +204,27 @@ export default function Timer() {
         <select value={puzzle} onChange={(e) => changePuzzle(e.target.value as PuzzleId)} aria-label={t("timer.puzzle")}>
           {PUZZLES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
+        {showScr && <button onClick={(e) => { setScr(scramble(puzzle)); e.currentTarget.blur(); }}>{t("timer.new")}</button>}
+      </div>
+      <div className="timer-options hide-busy">
         <label className="check">
-          <input type="checkbox" checked={inspection} onChange={(e) => { setInspection(e.target.checked); localStorage.setItem("cf-timer-insp", e.target.checked ? "1" : "0"); }} />
+          <input type="checkbox" checked={inspection} onChange={(e) => setInspection(e.target.checked)} />
           {t("timer.inspection")}
         </label>
-        <button onClick={(e) => { setScr(scramble(puzzle)); e.currentTarget.blur(); }}>{t("timer.new")}</button>
+        <label className="check">
+          <input type="checkbox" checked={showScr} onChange={(e) => setShowScr(e.target.checked)} />
+          {t("timer.showScr")}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={showTime} onChange={(e) => setShowTime(e.target.checked)} />
+          {t("timer.showTime")}
+        </label>
       </div>
 
-      <pre className="scramble hide-busy">{scr}</pre>
+      {showScr && <pre className="scramble hide-busy">{scr}</pre>}
 
       <div
-        className={"clock " + phase}
+        className={"clock " + phase + (phase === "running" && !showTime ? " words" : "")}
         onPointerDown={(e) => { if (phase !== "running") { e.preventDefault(); press(); } }}
         onPointerUp={(e) => { e.preventDefault(); release(); }}
         role="timer"
@@ -251,11 +270,13 @@ export default function Timer() {
           <p className="muted small">{t("timer.saved")}</p>
         </section>
 
-        <section>
-          <h2>{t("timer.previewTitle")}</h2>
-          <div className="scramble-img">{preview && <Net view={preview.view} s={preview.s} fluid />}</div>
-          <p className="muted small">{t("timer.preview")}</p>
-        </section>
+        {showScr && (
+          <section>
+            <h2>{t("timer.previewTitle")}</h2>
+            <div className="scramble-img">{preview && <Net view={preview.view} s={preview.s} fluid />}</div>
+            <p className="muted small">{t("timer.preview")}</p>
+          </section>
+        )}
       </div>
     </div>
   );

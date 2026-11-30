@@ -64,7 +64,8 @@ export function composePow(p: Perm, k: number): Perm {
 // mirándola desde fuera con "up" hacia arriba.
 export interface NetNode { face: number; parent?: number; offset?: P2 }
 
-export function unfold(faces: Face[], tree: NetNode[], up: V3[]): Map<number, (p: V3) => P2> {
+// `gap`: separación entre cada cara y la de su padre, para que se distinga cada cara
+export function unfold(faces: Face[], tree: NetNode[], up: V3[], gap = 0): Map<number, (p: V3) => P2> {
   const maps = new Map<number, (p: V3) => P2>();
   const shared = (a: Face, b: Face) => {
     const out: V3[] = [];
@@ -88,8 +89,11 @@ export function unfold(faces: Face[], tree: NetNode[], up: V3[]): Map<number, (p
       const [A, B] = shared(f, parent);
       const e = unit(sub(B, A));
       const theta = Math.atan2(dot(cross(f.n, parent.n), e), dot(f.n, parent.n));
+      // hacia fuera del padre, dentro de su plano y perpendicular a la arista común
+      const m = sub(mul(add(A, B), 0.5), centroid(parent.pts));
+      const away = mul(unit(sub(m, mul(e, dot(m, e)))), gap);
       const toParent = maps.get(node.parent)!;
-      maps.set(node.face, (p) => toParent(add(A, rot(sub(p, A), e, theta))));
+      maps.set(node.face, (p) => toParent(add(add(A, rot(sub(p, A), e, theta)), away)));
     }
   }
   return maps;

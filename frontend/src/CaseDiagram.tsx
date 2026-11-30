@@ -125,15 +125,18 @@ function Iso({ d, size }: { d: CubeDiagram; size: number }) {
 // Vista desplegada de los demás puzzles (y de los cubos en el cronómetro)
 // fluid: ocupa el contenedor (100 % de ancho y alto) en vez de un cuadrado de `size`
 export function Net({ view, s, size = 120, fluid = false }: { view: string; s: string; size?: number; fluid?: boolean }) {
-  const { polys, box } = useMemo(() => draw(view, s), [view, s]);
+  const { polys, backs, box } = useMemo(() => draw(view, s), [view, s]);
   const [x0, y0, x1, y1] = box;
-  const pad = Math.max(x1 - x0, y1 - y0) * 0.04;
+  const pad = Math.max(x1 - x0, y1 - y0) * 0.05;
   const sw = Math.max(x1 - x0, y1 - y0) * 0.012;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg" role="img" width={fluid ? "100%" : size} height={fluid ? "100%" : size}
       viewBox={`${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`}
     >
+      {backs?.map((pts, i) => (
+        <polygon key={"b" + i} points={pts.map((q) => q.join(",")).join(" ")} fill={hex(DARK)} stroke={hex(DARK)} strokeWidth={sw * 3} strokeLinejoin="round" />
+      ))}
       {polys.map((p, i) => (
         <polygon
           key={i} points={p.pts.map((q) => q.join(",")).join(" ")} fill={col(p.c)}

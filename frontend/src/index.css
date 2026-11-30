@@ -119,8 +119,10 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .timer-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .timer-bar .title { margin-right: auto; }
 .check { display: flex; align-items: center; gap: 6px; color: #ccc; }
+.timer-options { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; }
 .scramble { font-family: ui-monospace, Menlo, monospace; font-size: 1.15rem; line-height: 1.6; text-align: center; white-space: pre-wrap; word-break: break-word; margin: 18px 0 4px; color: #ddd; }
 .clock { font-size: clamp(4rem, 16vw, 9rem); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; padding: 18px 0; user-select: none; -webkit-user-select: none; touch-action: none; cursor: pointer; }
+.clock.words { font-size: clamp(2.5rem, 10vw, 5.5rem); padding: 52px 0; }
 .clock.hold { color: #ff5252; }
 .clock.ready { color: #3ddc84; }
 .clock.inspect { color: #ffd400; }

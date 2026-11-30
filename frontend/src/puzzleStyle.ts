@@ -108,7 +108,8 @@ export function facelet(
 // Máscaras: qué pegatinas se pintan en gris para destacar lo que importa en un caso
 // "f2l": la última capa en gris · "oll": de la última capa solo se ve el color de arriba
 // "cross": solo centros y aristas de abajo · "first_layer": solo centros y capa de abajo
-export type Mask = "" | "f2l" | "oll" | "cross" | "first_layer";
+// "centers": solo centros · "edges": centros y aristas (reducción de 4x4 y 5x5)
+export type Mask = "" | "f2l" | "oll" | "cross" | "first_layer" | "centers" | "edges";
 
 function masked(mask: Mask, n: number, x: number, y: number, z: number, face: number) {
   if (!mask) return false;
@@ -118,6 +119,8 @@ function masked(mask: Mask, n: number, x: number, y: number, z: number, face: nu
   if (mask === "oll") return y === m && face !== 2;
   if (mask === "cross") return !(ext === 1 || (ext === 2 && y === 0));
   if (mask === "first_layer") return !(ext === 1 || y === 0);
+  if (mask === "centers") return ext !== 1;
+  if (mask === "edges") return ext === 3;
   return false;
 }
 

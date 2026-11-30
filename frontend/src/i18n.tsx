@@ -100,8 +100,16 @@ const DATA_EN: Record<string, string> = {
   "Paridad de OLL (3 casos) y de PLL (22 casos) en el 4x4 (método de reducción).":
     "OLL parity (3 cases) and PLL parity (22 cases) on the 4x4 (reduction method).",
   "Algoritmos de paridad de aristas en el 5x5 (método de reducción).": "Edge parity algorithms for the 5x5 (reduction method).",
+  "El método por capas para aprender a resolver el 2x2.": "The layer-by-layer method to learn how to solve the 2x2.",
+  "Por reducción: centros, aristas y después como un 3x3.": "Reduction: centers, edges and then like a 3x3.",
   // Pasos
   "Método principiante": "Beginner method",
+  "Resuelve el 2x2 en tres pasos: primera capa, cara amarilla y esquinas amarillas.":
+    "Solve the 2x2 in three steps: first layer, yellow face and yellow corners.",
+  "Haz los centros, empareja las aristas y resuelve el cubo como un 3x3 con el método principiante. Al final pueden salir las paridades de OLL y de PLL.":
+    "Build the centers, pair the edges and solve the cube like a 3x3 with the beginner method. At the end you may get the OLL and PLL parities.",
+  "Haz los centros, empareja las aristas y resuelve el cubo como un 3x3 con el método principiante. Al emparejar las dos últimas aristas puede salir una paridad.":
+    "Build the centers, pair the edges and solve the cube like a 3x3 with the beginner method. A parity may show up when pairing the last two edges.",
   "Paridades del 5x5": "5x5 parities",
   "Con la cara de abajo hecha, orienta la de arriba. 7 casos (los mismos que el OCLL del 3x3).":
     "With the bottom face done, orient the top face. 7 cases (the same as the 3x3 OCLL).",
@@ -133,6 +141,8 @@ const DATA_EN: Record<string, string> = {
     "The last layer has a permutation that is impossible on a 3x3. 22 cases: parity alone or combined with a PLL.",
   "Paridad al emparejar las dos últimas aristas (L2E).": "Parity when pairing the last two edges (L2E).",
   // Grupos
+  "Primera capa": "First layer",
+  "Centros": "Centers",
   "Orientadas": "Oriented",
   "Cruz blanca": "White cross",
   "Esquinas blancas": "White corners",
@@ -193,6 +203,13 @@ const DATA_EN: Record<string, string> = {
   "Paridad pura": "Pure parity",
   "Paridad de L2E: pieza girada": "L2E parity: flipped piece",
   "Paridad de L2E: piezas intercambiadas": "L2E parity: swapped pieces",
+  "Barra de dos piezas": "Two-piece bar",
+  "Barra de tres piezas": "Three-piece bar",
+  "Falta la pieza de arriba": "Top piece missing",
+  "Falta la pieza de abajo": "Bottom piece missing",
+  "Últimas dos aristas": "Last two edges",
+  "Paridad de OLL": "OLL parity",
+  "Paridad de PLL": "PLL parity",
   // Descripciones de casos
   "Arista blanca a su sitio en la cara de abajo (blanco abajo, amarillo arriba).":
     "Bring the white edge to its place on the bottom face (white on bottom, yellow on top).",
@@ -212,6 +229,23 @@ const DATA_EN: Record<string, string> = {
   "Al emparejar las dos últimas aristas, una pieza exterior queda girada.":
     "When pairing the last two edges, one outer piece is left flipped.",
   "Dos piezas exteriores de aristas opuestas intercambiadas.": "Two outer pieces of opposite edges are swapped.",
+  "Deja la cara de arriba toda amarilla.": "Make the top face all yellow.",
+  "Para terminar un centro: pon la barra que falta en la cara de arriba, en el lado contrario al hueco, y métela.":
+    "To finish a center: put the missing bar on the top face, on the side opposite the gap, and insert it.",
+  "La arista se forma a la izquierda: la pieza de abajo ya está y la que falta está abajo a la derecha, con el mismo color hacia delante.":
+    "The edge is built on the left: the bottom piece is already there and the missing one is at the bottom right, with the same color facing front.",
+  "La arista se forma a la izquierda: la pieza de arriba ya está y la que falta está arriba a la derecha, con el mismo color hacia delante.":
+    "The edge is built on the left: the top piece is already there and the missing one is at the top right, with the same color facing front.",
+  "La arista se forma a la izquierda: la pieza central y la de abajo ya están y la que falta está abajo a la derecha, con el mismo color hacia delante.":
+    "The edge is built on the left: the middle and bottom pieces are already there and the missing one is at the bottom right, with the same color facing front.",
+  "La arista se forma a la izquierda: la pieza de arriba y la central ya están y la que falta está arriba a la derecha, con el mismo color hacia delante.":
+    "The edge is built on the left: the top and middle pieces are already there and the missing one is at the top right, with the same color facing front.",
+  "Las dos últimas aristas, delante a la izquierda y a la derecha: las dos piezas de arriba son de una arista y las dos de abajo, de la otra.":
+    "The last two edges, front-left and front-right: the two top pieces belong to one edge and the two bottom pieces to the other.",
+  "Al hacer la cruz amarilla queda una sola arista girada, algo imposible en un 3x3. Ponla delante y haz el algoritmo: también cambia las esquinas, que se arreglan después.":
+    "When making the yellow cross, a single edge is left flipped, which is impossible on a 3x3. Put it in front and do the algorithm: it also changes the corners, which you fix afterwards.",
+  "Al final quedan dos aristas intercambiadas, algo imposible en un 3x3. Ponlas delante y detrás y haz el algoritmo.":
+    "At the end two edges are left swapped, which is impossible on a 3x3. Put them at the front and back and do the algorithm.",
   "esquinas adyacentes": "adjacent corners",
   "esquinas diagonales": "diagonal corners",
   "resuelta": "solved",

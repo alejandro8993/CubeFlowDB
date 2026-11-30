@@ -27,7 +27,7 @@ export default function Puzzle() {
     );
   }
 
-    // Si el cubo solo tiene un método (4x4, 5x5), se entra directamente en él
+    // Si el cubo solo tiene un método, se entra directamente en él
   if (methods?.length === 1) return <Navigate to={`/metodo/${methods[0].id}`} replace />;
   return (
     <>

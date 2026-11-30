@@ -149,7 +149,8 @@ export function prism(
 // "f2l": la última capa en gris · "oll": de la última capa solo se ve el color de arriba
 // "cross": solo centros y aristas de abajo · "first_layer": solo centros y capa de abajo
 // "centers": solo centros · "edges": centros y aristas (reducción de 4x4 y 5x5)
-export type Mask = "" | "f2l" | "oll" | "cross" | "first_layer" | "centers" | "edges";
+// "ll_edges": las esquinas de la última capa en gris (ordenar aristas del método principiante)
+export type Mask = "" | "f2l" | "oll" | "cross" | "first_layer" | "centers" | "edges" | "ll_edges";
 
 function masked(mask: Mask, n: number, x: number, y: number, z: number, face: number) {
   if (!mask) return false;
@@ -161,6 +162,7 @@ function masked(mask: Mask, n: number, x: number, y: number, z: number, face: nu
   if (mask === "first_layer") return !(ext === 1 || y === 0);
   if (mask === "centers") return ext !== 1;
   if (mask === "edges") return ext === 3;
+  if (mask === "ll_edges") return y === m && ext === 3;
   return false;
 }
 

@@ -269,6 +269,8 @@ async def favorites(user: dict = Depends(current_user)):
         if not c:
             continue
         alg = next((a for a in c["algs"] if a["id"] == f["alg_id"]), None)
+        if not alg:  # el algoritmo se quitó de la base de datos
+            continue
         method = next((m for m in METHODS if c["set"] in m["sets"]), None)
         out.append({"case": summary(c, {}, f["alg_id"]), "set": SETS[c["set"]]["name"],
                     "puzzle": SETS[c["set"]]["puzzle"], "method": method["name"] if method else "",

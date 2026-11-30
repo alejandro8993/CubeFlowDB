@@ -151,8 +151,8 @@ const DATA_EN: Record<string, string> = {
     "Like CLL, but with two adjacent bottom-layer corners swapped (the bar goes at the back). 43 cases.",
   "Como CLL, pero con dos esquinas diagonales de la capa de abajo intercambiadas. 43 casos.":
     "Like CLL, but with two diagonal bottom-layer corners swapped. 43 cases.",
-  "Resuelve el cubo capa a capa con pocos algoritmos: cruz, primera capa, segunda capa y última capa en cuatro pasos.":
-    "Solve the cube layer by layer with few algorithms: cross, first layer, second layer and last layer, in four steps.",
+  "Resuelve el cubo capa a capa con pocos algoritmos: cruz, primera capa y segunda capa. La última capa va en cuatro pasos: cruz amarilla, ordenar las aristas, ordenar las esquinas y orientarlas.":
+    "Solve the cube layer by layer with few algorithms: cross, first layer and second layer. The last layer takes four steps: yellow cross, placing the edges, placing the corners and orienting them.",
   "La cruz es intuitiva: no se memoriza, se planifica durante la inspección. Estos son los casos básicos para llevar cada arista a la cara de abajo. Objetivo: resolverla en 8 movimientos o menos sin mirar el cubo.":
     "The cross is intuitive: you don't memorize it, you plan it during inspection. These are the basic cases for bringing each edge to the bottom face. Goal: solve it in 8 moves or fewer without looking at the cube.",
   "First Two Layers: empareja cada esquina con su arista y colócalas juntas. 41 casos.":
@@ -193,7 +193,8 @@ const DATA_EN: Record<string, string> = {
   "Cruz amarilla": "Yellow cross",
   "Cara amarilla": "Yellow face",
   "Esquinas amarillas": "Yellow corners",
-  "Aristas amarillas": "Yellow edges",
+  "Ordenar aristas": "Place the edges",
+  "Ordenar esquinas": "Place the corners",
   "Cruz": "Cross",
   "Esquina y arista arriba": "Corner and edge on top",
   "Esquina en el hueco, arista arriba": "Corner in slot, edge on top",
@@ -241,14 +242,17 @@ const DATA_EN: Record<string, string> = {
   "Arista hacia la derecha": "Edge to the right",
   "Arista hacia la izquierda": "Edge to the left",
   "Arista colocada pero girada": "Edge placed but flipped",
-  "Dos esquinas (faros)": "Two corners (headlights)",
-  "Cuatro esquinas (H)": "Four corners (H)",
+  "Coincide una arista (antihorario)": "One edge matches (counterclockwise)",
+  "Coincide una arista (horario)": "One edge matches (clockwise)",
+  "No coincide ninguna arista": "No edge matches",
+  "Coincide una esquina (antihorario)": "One corner matches (counterclockwise)",
+  "Coincide una esquina (horario)": "One corner matches (clockwise)",
+  "No coincide ninguna esquina": "No corner matches",
+  "Cuatro esquinas": "Four corners",
   "Faros en un lado": "Headlights on one side",
   "Esquinas en diagonal": "Diagonal corners",
   "Tres aristas (horario)": "Three edges (clockwise)",
   "Tres aristas (antihorario)": "Three edges (counterclockwise)",
-  "Aristas opuestas (H)": "Opposite edges (H)",
-  "Aristas adyacentes (Z)": "Adjacent edges (Z)",
   "Básico": "Basic",
   "Puro": "Pure",
   "Arista de atrás": "Back edge",
@@ -291,10 +295,33 @@ const DATA_EN: Record<string, string> = {
     "Bring the white edge to its place on the bottom face (white on bottom, yellow on top).",
   "Coloca cada esquina blanca en su hueco de la capa inferior.": "Place each white corner in its slot in the bottom layer.",
   "Inserta las aristas de la capa media.": "Insert the middle-layer edges.",
-  "Orienta las aristas de la cara superior.": "Orient the top-face edges.",
-  "Orienta las esquinas (Sune y Antisune).": "Orient the corners (Sune and Antisune).",
   "Coloca las esquinas en su sitio.": "Put the corners in place.",
-  "Permuta las aristas para terminar el cubo.": "Permute the edges to finish the cube.",
+  "Pon la línea en horizontal (girando la capa U) y haz el algoritmo: sale la cruz.":
+    "Turn the U layer so the line is horizontal and do the algorithm: you get the cross.",
+  "Gira la capa U hasta que la L quede atrás a la izquierda y haz el algoritmo: sale la línea en horizontal.":
+    "Turn the U layer until the L is at the back left and do the algorithm: you get a horizontal line.",
+  "Haz el algoritmo con la capa U en cualquier posición: sale la L.":
+    "Do the algorithm with the U layer in any position: you get the L.",
+  "Gira la capa U hasta que coincida una sola arista con su centro (si coinciden dos juntas, sigue girando) y ponla delante girando el cubo entero. Haz el algoritmo hasta que coincidan todas: si las otras tres tienen que moverse en sentido antihorario (visto desde arriba), basta con una vez.":
+    "Turn the U layer until exactly one edge matches its center (if two adjacent ones match, keep turning) and put it in front by rotating the whole cube. Do the algorithm until they all match: if the other three must move counterclockwise (seen from above), once is enough.",
+  "Con la arista que coincide delante, si las otras tres tienen que moverse en sentido horario (visto desde arriba), hay que hacer el algoritmo dos veces.":
+    "With the matching edge in front, if the other three must move clockwise (seen from above), you have to do the algorithm twice.",
+  "Si girando la capa U nunca coincide una sola arista (solo coinciden dos enfrentadas o ninguna), déjala sin ninguna que coincida y haz el algoritmo una vez: ahora coincidirá una.":
+    "If turning the U layer never makes exactly one edge match (only two opposite ones or none), leave it with none matching and do the algorithm once: now one will match.",
+  "Busca la esquina que ya está en su sitio (tiene los colores de sus tres caras, aunque esté girada) y ponla delante a la derecha girando el cubo entero. Haz el algoritmo hasta que estén todas en su sitio: si las otras tres tienen que moverse en sentido antihorario (visto desde arriba), basta con una vez.":
+    "Find the corner that is already in place (it has the colors of its three faces, even if it is twisted) and put it at the front right by rotating the whole cube. Do the algorithm until they are all in place: if the other three must move counterclockwise (seen from above), once is enough.",
+  "Con la esquina que coincide delante a la derecha, si las otras tres tienen que moverse en sentido horario (visto desde arriba), hay que hacer el algoritmo dos veces.":
+    "With the matching corner at the front right, if the other three must move clockwise (seen from above), you have to do the algorithm twice.",
+  "Si no hay ninguna esquina en su sitio, haz el algoritmo una vez desde cualquier lado: ahora coincidirá una.":
+    "If no corner is in place, do the algorithm once from any side: now one will match.",
+  "Dos esquinas contiguas giradas. Pon una delante a la derecha y repite R' D' R D hasta que su amarillo quede arriba (dos o cuatro veces); las capas de abajo se desordenan, pero no pasa nada. Gira solo la capa U para traer la otra a ese sitio y repite. Al terminar, las capas de abajo vuelven a quedar bien: gira U para colocar la de arriba.":
+    "Two adjacent corners are twisted. Put one at the front right and repeat R' D' R D until its yellow faces up (two or four times); the bottom layers get scrambled, but that's fine. Turn only the U layer to bring the other one to that spot and repeat. When you finish, the bottom layers are solved again: turn U to align the top one.",
+  "Dos esquinas no contiguas giradas. Con cada una delante a la derecha, repite R' D' R D hasta que su amarillo quede arriba; entre una y otra gira solo la capa U, nunca el cubo entero.":
+    "Two non-adjacent corners are twisted. With each one at the front right, repeat R' D' R D until its yellow faces up; in between, turn only the U layer, never the whole cube.",
+  "Tres esquinas giradas. Con cada una delante a la derecha, repite R' D' R D hasta que su amarillo quede arriba; entre una y otra gira solo la capa U, nunca el cubo entero.":
+    "Three corners are twisted. With each one at the front right, repeat R' D' R D until its yellow faces up; in between, turn only the U layer, never the whole cube.",
+  "Las cuatro esquinas giradas. Con cada una delante a la derecha, repite R' D' R D hasta que su amarillo quede arriba; entre una y otra gira solo la capa U, nunca el cubo entero.":
+    "All four corners are twisted. With each one at the front right, repeat R' D' R D until its yellow faces up; in between, turn only the U layer, never the whole cube.",
   "La arista de delante girada y las esquinas de delante giradas: es el caso que resuelve el algoritmo de paridad más conocido.":
     "Front edge flipped and front corners twisted: the case solved by the best-known parity algorithm.",
   "Solo la arista de delante girada; el resto de la última capa está orientado.":

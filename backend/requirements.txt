@@ -1,7 +1,12 @@
-fastapi
-uvicorn[standard]
-motor
-python-dotenv
-pydantic[email]
-bcrypt
-PyJWT
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn[standard]==0.54.0
+motor==3.7.1
+pymongo==4.20.2
+python-dotenv==1.2.4
+pydantic[email]==2.14.4
+bcrypt==5.0.0
+PyJWT==2.15.1
+# FastAPI llama a get_logger() de OpenTelemetry con argumentos posicionales; desde la 1.46 solo
+# acepta argumentos con nombre y cada petición da error 500
+opentelemetry-api==1.45.2

@@ -7,11 +7,9 @@ export type Lang = "es" | "en";
 export const LANGS: Lang[] = ["es", "en"];
 
 const UI = {
-  "nav.favorites": ["Favoritos", "Favorites"],
+  "nav.favorites": ["Mis favoritos", "My favorites"],
   "nav.timer": ["Cronómetro", "Timer"],
-  "nav.train": ["Entrenar", "Train"],
-  "home.train": ["Modo entrenamiento", "Training mode"],
-  "home.trainSub": ["Elige un puzzle, un método y un paso y practica sus algoritmos con casos al azar.", "Pick a puzzle, a method and a step and practice its algorithms with random cases."],
+  "nav.train": ["Modo entrenamiento", "Training mode"],
   "train.title": ["Modo entrenamiento", "Training mode"],
   "train.sub": ["Elige qué quieres practicar. Haz la mezcla en tu cubo, resuelve el caso con su algoritmo y comprueba la solución.", "Choose what to practice. Apply the scramble to your cube, solve the case with its algorithm and check the solution."],
   "train.puzzle": ["Puzzle", "Puzzle"],

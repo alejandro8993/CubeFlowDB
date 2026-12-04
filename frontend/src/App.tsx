@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import { LANGS, useI18n } from "./i18n";
@@ -10,7 +11,18 @@ import Puzzle from "./pages/Puzzle";
 import Timer from "./pages/Timer";
 import Train from "./pages/Train";
 
-// Icono del cronómetro del encabezado
+// Iconos del encabezado: diana (modo entrenamiento) y cronómetro
+function TargetIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" />
+      <circle cx="12" cy="12" r="5.5" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+    </svg>
+  );
+}
+
 function StopwatchIcon() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -35,8 +47,43 @@ function Logo() {
   );
 }
 
+// Nombre del usuario: al pulsarlo se despliega el menú con sus favoritos y la salida
+function UserMenu({ name }: { name: string }) {
+  const { logout } = useAuth();
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  // Se cierra al pulsar fuera o con Escape
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", out);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", out);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  return (
+    <div className="user-menu" ref={box}>
+      <button className="user-btn" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {name} <span className="caret" aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="menu">
+          <Link to="/favoritos" onClick={() => setOpen(false)}>★ {t("nav.favorites")}</Link>
+          <button onClick={() => { setOpen(false); logout(); }}>{t("nav.logout")}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { t, lang, setLang } = useI18n();
   return (
     <>
@@ -46,16 +93,14 @@ export default function App() {
           <span>CubeFlow</span>
         </Link>
         <nav>
-          <Link to="/entrenar">{t("nav.train")}</Link>
-          <Link to="/favoritos">{t("nav.favorites")}</Link>
+          <Link to="/entrenar" className="icon-link" aria-label={t("nav.train")} title={t("nav.train")}>
+            <TargetIcon />
+          </Link>
           <Link to="/cronometro" className="icon-link" aria-label={t("nav.timer")} title={t("nav.timer")}>
             <StopwatchIcon />
           </Link>
           {user ? (
-            <>
-              <span>{user.name}</span>
-              <button onClick={logout}>{t("nav.logout")}</button>
-            </>
+            <UserMenu name={user.name} />
           ) : (
             <Link to="/login">{t("nav.login")}</Link>
           )}

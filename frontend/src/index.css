@@ -4,6 +4,12 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 header nav { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .icon-link { display: inline-flex; align-items: center; padding: 4px; border-radius: 8px; color: #8ab4ff; }
 .icon-link:hover { background: #1a1a1d; color: #fff; }
+.user-menu { position: relative; }
+.user-btn { display: inline-flex; align-items: center; gap: 6px; }
+.caret { font-size: 0.75rem; color: #8a8f98; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 180px; display: flex; flex-direction: column; padding: 6px; background: #121214; border: 1px solid #2a2a2a; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); }
+.menu a, .menu button { display: block; padding: 8px 10px; border: none; border-radius: 8px; background: none; color: #eee; text-align: left; white-space: nowrap; font: inherit; }
+.menu a:hover, .menu button:hover { background: #1f1f22; }
 .lang { display: flex; }
 .lang button { padding: 4px 10px; font-size: 0.8rem; font-weight: 600; color: #8a8f98; }
 .lang button:first-child { border-radius: 8px 0 0 8px; }
@@ -23,12 +29,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .title { margin: 0 0 4px; }
 .crumb { display: inline-block; margin-bottom: 12px; }
 
-/* Inicio: aviso del modo entrenamiento y tarjetas de puzzles */
-.home-banner { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 22px; border: 1px solid #2f5fd0; border-radius: 14px; background: linear-gradient(90deg, #0f1a33, #000); color: #eee; transition: border-color 0.2s, transform 0.2s; }
-.home-banner:hover { border-color: #8ab4ff; transform: translateY(-1px); }
-.home-banner strong { display: block; font-size: 1.1rem; }
-.home-banner small { color: #8a8f98; }
-.home-banner-icon { font-size: 1.8rem; }
+/* Inicio: tarjetas de puzzles */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 20px; }
 .card { display: block; padding: 12px; border: 1px solid #222; border-radius: 16px; color: #eee; background: #000; transition: border-color 0.2s, transform 0.2s; }
 .card:hover { border-color: #5b8def; transform: translateY(-2px); }

@@ -25,11 +25,11 @@ export default function Home() {
   const { t } = useI18n();
   return (
     <>
-      <Link to="/cronometro" className="timer-banner">
-        <span className="timer-icon" aria-hidden="true">⏱</span>
+      <Link to="/entrenar" className="home-banner">
+        <span className="home-banner-icon" aria-hidden="true">🎯</span>
         <span>
-          <strong>{t("home.timer")}</strong>
-          <small>{t("home.timerSub")}</small>
+          <strong>{t("home.train")}</strong>
+          <small>{t("home.trainSub")}</small>
         </span>
       </Link>
       <h1 className="title">{t("home.title")}</h1>

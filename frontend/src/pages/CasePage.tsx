@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { checkOther } from "../algcheck";
 import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import CaseDiagram from "../CaseDiagram";
@@ -8,6 +9,9 @@ import { useI18n } from "../i18n";
 import type { SimId } from "../sim";
 import StepViewer from "../StepViewer";
 import type { Alg, CaseDetail } from "../types";
+
+const full = (a: Alg) => `${a.pre} ${a.moves} ${a.post}`.trim();
+const FIRST = 5; // algoritmos que se ven al principio; el resto, con "Mostrar más"
 
 export default function CasePage() {
   const { id } = useParams();
@@ -18,9 +22,18 @@ export default function CasePage() {
   const [sel, setSel] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [allAlgs, setAllAlgs] = useState(false);
+  // Añadir un algoritmo: formulario abierto, texto escrito, si se está probando en el visor y error al comprobarlo
+  const [addOpen, setAddOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [trial, setTrial] = useState<string | null>(null);
+  const [addError, setAddError] = useState("");
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     setError("");
+    setTrial(null);
+    setAddError("");
     api<CaseDetail>(`/cases/${id}`)
       .then((d) => {
         setC(d);
@@ -29,12 +42,21 @@ export default function CasePage() {
       .catch((e) => setError(e.message));
   }, [id, user]);
 
+  useEffect(() => {
+    setAllAlgs(false);
+    setAddOpen(false);
+    setDraft("");
+  }, [id]);
+
   if (error) return <p className="error">{td(error)}</p>;
   if (!c) return <p className="muted">{t("loading")}</p>;
 
   const alg = c.algs.find((a) => a.id === sel) ?? c.algs[0];
   const cube = /^\dx\d$/.test(c.set.puzzle); // los cubos NxN se ven en 3D; el resto, paso a paso en 2D
-  const play = alg ? `${alg.pre} ${alg.moves} ${alg.post}`.trim() : "";
+  const play = trial ?? (alg ? full(alg) : "");
+  // Los primeros y, si está más abajo, el que se está viendo
+  const visible = c.algs.filter((a, i) => allAlgs || i < FIRST || a.id === alg?.id);
+  const hidden = c.algs.length - visible.length;
 
   const needLogin = () => {
     if (!user) { nav("/login"); return true; }
@@ -61,6 +83,59 @@ export default function CasePage() {
     } finally { setBusy(false); }
   };
 
+  const pick = (a: Alg) => { setSel(a.id); setTrial(null); };
+
+  const openAdd = () => {
+    if (needLogin()) return;
+    setAddOpen(true);
+    setAddError("");
+  };
+  const closeAdd = () => {
+    setAddOpen(false);
+    setDraft("");
+    setTrial(null);
+    setAddError("");
+  };
+
+  const tryDraft = () => {
+    const moves = draft.trim();
+    if (moves) { setTrial(moves); setAddError(""); }
+  };
+
+  const add = async () => {
+    const moves = draft.trim();
+    if (!moves || needLogin() || adding) return;
+    setAddError("");
+    // Pyraminx, Skewb, Megaminx y Square-1 se comprueban aquí; los cubos NxN, en el servidor
+    if (!cube) {
+      const err = checkOther(c.set.puzzle as SimId, c.setup, moves, c.algs.map(full));
+      if (err) { setAddError(err); return; }
+    }
+    setAdding(true);
+    try {
+      const a = await api<Alg>(`/cases/${c.id}/algs`, { method: "POST", body: { moves } });
+      setC((cur) => cur && { ...cur, algs: [...cur.algs, a] });
+      setSel(a.id);
+      setTrial(null);
+      setDraft("");
+      setAddOpen(false);
+    } catch (e) {
+      setAddError((e as Error).message);
+    } finally { setAdding(false); }
+  };
+
+  const remove = async (a: Alg) => {
+    if (busy || !window.confirm(t("case.confirmDelete"))) return;
+    setBusy(true);
+    try {
+      await api(`/algs/${a.id}`, { method: "DELETE" });
+      setC({ ...c, algs: c.algs.filter((x) => x.id !== a.id), favorite: c.favorite === a.id ? null : c.favorite });
+      if (sel === a.id) setSel(null);
+    } catch (e) {
+      setAddError((e as Error).message);
+    } finally { setBusy(false); }
+  };
+
   return (
     <>
       <div className="case-nav">
@@ -80,7 +155,13 @@ export default function CasePage() {
 
       <div className="case-layout">
         <div>
-          {!alg ? (
+          {trial !== null && (
+            <p className="trying small">
+              {t("case.trying")}: <code>{trial}</code>
+              <button className="link" onClick={() => setTrial(null)}>{t("case.stopTrying")}</button>
+            </p>
+          )}
+          {!play ? (
             <p className="muted">{t("case.noAlgs")}</p>
           ) : cube ? (
             <CubeViewer n={c.n} setup={c.setup} alg={play} mask={c.mask} />
@@ -95,11 +176,12 @@ export default function CasePage() {
           <p className="muted small">{t("case.sorted")}</p>
           {!user && <p className="muted small"><Link to="/login">{t("case.login")}</Link>{t("case.loginRest")}</p>}
           <ol className="alg-list">
-            {c.algs.map((a) => (
-              <li key={a.id} className={a.id === alg?.id ? "active" : ""}>
-                <button className="alg-text" onClick={() => setSel(a.id)} title={t("case.show")}>
+            {visible.map((a) => (
+              <li key={a.id} className={trial === null && a.id === alg?.id ? "active" : ""}>
+                <button className="alg-text" onClick={() => pick(a)} title={t("case.show")}>
                   {a.pre && <span className="auf">({a.pre}) </span>}
                   {a.moves}
+                  {a.added && <small className="alg-by">{t(a.mine ? "case.byYou" : "case.byUser")}</small>}
                 </button>
                 <div className="alg-actions">
                   <button
@@ -116,10 +198,42 @@ export default function CasePage() {
                   >
                     {c.favorite === a.id ? "★" : "☆"}
                   </button>
+                  {a.mine && (
+                    <button className="del" onClick={() => remove(a)} title={t("case.delete")} aria-label={t("case.delete")}>✕</button>
+                  )}
                 </div>
               </li>
             ))}
           </ol>
+          {hidden > 0 && (
+            <button className="link alg-more" onClick={() => setAllAlgs(true)}>{t("case.more", { n: hidden })}</button>
+          )}
+          {allAlgs && c.algs.length > FIRST && (
+            <button className="link alg-more" onClick={() => setAllAlgs(false)}>{t("case.less")}</button>
+          )}
+
+          {addOpen && user ? (
+            <div className="add-box">
+              <h3>{t("case.add")}</h3>
+              <form className="add-alg" onSubmit={(e) => { e.preventDefault(); add(); }}>
+                <input
+                  className="alg-input" value={draft} maxLength={300} spellCheck={false} autoComplete="off" autoFocus
+                  placeholder={t(c.set.puzzle === "square-1" ? "case.addPlaceholderSq1" : "case.addPlaceholder")}
+                  aria-label={t("case.add")}
+                  onChange={(e) => { setDraft(e.target.value); setAddError(""); }}
+                />
+                <button type="button" onClick={tryDraft} disabled={!draft.trim()}>{t("case.try")}</button>
+                <button type="submit" className="primary" disabled={!draft.trim() || adding}>
+                  {adding ? t("case.adding") : t("case.addBtn")}
+                </button>
+                <button type="button" className="link" onClick={closeAdd}>{t("case.cancel")}</button>
+              </form>
+              <p className="muted small">{t(cube ? "case.addHint" : "case.addHintOther")}</p>
+            </div>
+          ) : (
+            <button className="add-open" onClick={openAdd}>{t("case.addOpen")}</button>
+          )}
+          {addError && <p className="error small">{td(addError)}</p>}
         </div>
       </div>
     </>

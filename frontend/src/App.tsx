@@ -8,7 +8,21 @@ import Login from "./pages/Login";
 import MethodPage from "./pages/MethodPage";
 import Puzzle from "./pages/Puzzle";
 import Timer from "./pages/Timer";
+import Train from "./pages/Train";
 
+// Icono del cronómetro del encabezado
+function StopwatchIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="14" r="8" />
+      <path d="M12 14l3-3" />
+      <path d="M9.5 2h5" />
+      <path d="M12 2v4" />
+      <path d="M19 7l1.5-1.5" />
+    </svg>
+  );
+}
 
 function Logo() {
   return (
@@ -32,8 +46,11 @@ export default function App() {
           <span>CubeFlow</span>
         </Link>
         <nav>
-          <Link to="/cronometro">{t("nav.timer")}</Link>
+          <Link to="/entrenar">{t("nav.train")}</Link>
           <Link to="/favoritos">{t("nav.favorites")}</Link>
+          <Link to="/cronometro" className="icon-link" aria-label={t("nav.timer")} title={t("nav.timer")}>
+            <StopwatchIcon />
+          </Link>
           {user ? (
             <>
               <span>{user.name}</span>
@@ -59,6 +76,7 @@ export default function App() {
           <Route path="/caso/:id" element={<CasePage />} />
           <Route path="/favoritos" element={<Favorites />} />
           <Route path="/cronometro" element={<Timer />} />
+          <Route path="/entrenar" element={<Train />} />
           <Route path="/login" element={<Login />} />
           <Route path="*" element={<Home />} />
         </Routes>

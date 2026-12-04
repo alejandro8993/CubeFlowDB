@@ -13,11 +13,13 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, EmailStr, Field
+
+import cube
 
 SECRET = os.environ["JWT_SECRET"]
 client = AsyncIOMotorClient(os.environ["MONGO_URL"])
@@ -44,6 +46,9 @@ async def create_indexes():
         await db.votes.create_index("case_id")
         await db.favorites.create_index([("user_id", 1), ("case_id", 1)], unique=True)
         await db.times.create_index([("user_id", 1), ("puzzle", 1), ("d", 1)])
+        await db.algs.create_index("id", unique=True)
+        await db.algs.create_index("case_id")
+        await db.algs.create_index("set_id")
         print("MongoDB conectado e índices listos", flush=True)
     except Exception as e:
         print("ERROR conectando con MongoDB:", e, flush=True)
@@ -146,7 +151,19 @@ async def me(user: dict = Depends(current_user)):
     return public(user)
 
 
-# ---------- Votos y favoritos ----------
+# ---------- Algoritmos, votos y favoritos ----------
+# Cada caso tiene los algoritmos de la base de datos (de más a menos usado) y los que añaden los
+# usuarios (colección "algs"), sin límite. Se ordenan por votos y, a igualdad, primero los de la
+# base de datos en su orden y después los de los usuarios, del más antiguo al más nuevo.
+BIG_SET = 600  # los grupos de casos más grandes (1LLL) se piden por subgrupos
+NXN = {"2x2", "3x3", "4x4", "5x5"}
+ALG_FIELDS = {"_id": 0, "id": 1, "case_id": 1, "moves": 1, "pre": 1, "post": 1, "user_id": 1, "at": 1}
+
+
+class AlgIn(BaseModel):
+    moves: str = Field(min_length=1, max_length=300)
+
+
 async def vote_counts(**match) -> dict[str, int]:
     rows = await db.votes.aggregate([
         {"$match": match},
@@ -155,22 +172,58 @@ async def vote_counts(**match) -> dict[str, int]:
     return {r["_id"]: r["n"] for r in rows}
 
 
-def ranked(case: dict, counts: dict[str, int]) -> list[dict]:
-    """Algoritmos ordenados por votos; a igualdad, por el orden de la base de datos (de más a menos usado)."""
-    algs = [dict(a, votes=counts.get(a["id"], 0), rank=i) for i, a in enumerate(case["algs"])]
+async def user_algs(**match) -> dict[str, list[dict]]:
+    """Algoritmos añadidos por los usuarios, por caso y del más antiguo al más nuevo."""
+    out: dict[str, list[dict]] = {}
+    async for a in db.algs.find(match, ALG_FIELDS).sort("at", 1):
+        out.setdefault(a["case_id"], []).append(a)
+    return out
+
+
+async def find_alg(alg_id: str) -> tuple[dict | None, dict | None]:
+    """(caso, algoritmo) de la base de datos o de los usuarios."""
+    cid = ALG_CASE.get(alg_id)
+    if cid:
+        c = CASES[cid]
+        return c, next(a for a in c["algs"] if a["id"] == alg_id)
+    a = await db.algs.find_one({"id": alg_id}, ALG_FIELDS)
+    if a and a["case_id"] in CASES:
+        return CASES[a["case_id"]], a
+    return None, None
+
+
+def public_alg(a: dict, user: dict | None = None) -> dict:
+    out = {"id": a["id"], "moves": a["moves"], "pre": a["pre"], "post": a["post"]}
+    if "user_id" in a:  # añadido por un usuario (no se dice quién; solo si es tuyo)
+        out["added"] = True
+        out["mine"] = bool(user and a["user_id"] == user["id"])
+    return out
+
+
+def ranked(case: dict, counts: dict[str, int], extra=()) -> list[dict]:
+    """Algoritmos ordenados por votos; a igualdad, por su posición (base de datos y después usuarios)."""
+    algs = [dict(a, votes=counts.get(a["id"], 0), rank=i) for i, a in enumerate([*case["algs"], *extra])]
     return sorted(algs, key=lambda a: (-a["votes"], a["rank"]))
 
 
-def summary(case: dict, counts: dict[str, int], fav_alg: str | None = None) -> dict:
-    algs = ranked(case, counts)
-    fav = next((a for a in case["algs"] if a["id"] == fav_alg), None)
+def summary(case: dict, counts: dict[str, int], fav_alg: str | None = None, extra=()) -> dict:
+    algs = ranked(case, counts, extra)
+    fav = next((a for a in algs if a["id"] == fav_alg), None)
     top = algs[0] if algs else None
     return {
         "id": case["id"], "name": case["name"], "group": case["group"], "diagram": case["diagram"],
         "top": top and {"id": top["id"], "moves": top["moves"], "pre": top["pre"], "votes": top["votes"]},
         "favorite": fav and {"id": fav["id"], "moves": fav["moves"], "pre": fav["pre"]},
-        "nalgs": len(case["algs"]),
+        "nalgs": len(algs),
     }
+
+
+async def user_favs(user: dict | None, set_id: str) -> dict[str, str]:
+    favs = {}
+    if user:
+        async for f in db.favorites.find({"user_id": user["id"], "set_id": set_id}):
+            favs[f["case_id"]] = f["alg_id"]
+    return favs
 
 
 def method_info(m: dict) -> dict:
@@ -199,11 +252,9 @@ async def set_detail(set_id: str, group: str | None = None, user: dict | None = 
         raise HTTPException(404, "Grupo de casos no encontrado")
     cases = [c for c in CASES_BY_SET.get(set_id, []) if not group or c["group"] == group]
     counts = await vote_counts(set_id=set_id)
-    favs = {}
-    if user:
-        async for f in db.favorites.find({"user_id": user["id"], "set_id": set_id}):
-            favs[f["case_id"]] = f["alg_id"]
-    return {"set": s, "cases": [summary(c, counts, favs.get(c["id"])) for c in cases]}
+    extras = await user_algs(set_id=set_id)
+    favs = await user_favs(user, set_id)
+    return {"set": s, "cases": [summary(c, counts, favs.get(c["id"]), extras.get(c["id"], ())) for c in cases]}
 
 
 @api.get("/cases/{case_id}")
@@ -212,6 +263,7 @@ async def case_detail(case_id: str, user: dict | None = Depends(optional_user)):
     if not c:
         raise HTTPException(404, "Caso no encontrado")
     counts = await vote_counts(case_id=case_id)
+    extra = (await user_algs(case_id=case_id)).get(case_id, [])
     voted, fav = set(), None
     if user:
         async for v in db.votes.find({"user_id": user["id"], "case_id": case_id}):
@@ -223,25 +275,73 @@ async def case_detail(case_id: str, user: dict | None = Depends(optional_user)):
     return {
         **{k: c[k] for k in ("id", "name", "group", "description", "setup", "n", "mask", "diagram")},
         "set": {k: SETS[c["set"]][k] for k in ("id", "name", "puzzle", "method")},
-        "algs": [dict(a, voted=a["id"] in voted) for a in ranked(c, counts)],
+        "algs": [{**public_alg(a, user), "votes": a["votes"], "voted": a["id"] in voted} for a in ranked(c, counts, extra)],
         "favorite": fav,
         "prev": siblings[i - 1]["id"] if i > 0 else None,
         "next": siblings[i + 1]["id"] if i + 1 < len(siblings) else None,
     }
 
 
+def _same_key(puzzle: str, pre: str, moves: str) -> str:
+    """Para no repetir algoritmos: los movimientos sin paréntesis ni espacios de más."""
+    text = f"{pre} {moves}"
+    return "".join(text.split()) if puzzle == "square-1" else cube.normalize(text)
+
+
+@api.post("/cases/{case_id}/algs")
+async def add_alg(case_id: str, data: AlgIn, user: dict = Depends(current_user)):
+    c = CASES.get(case_id)
+    if not c:
+        raise HTTPException(404, "Caso no encontrado")
+    puzzle = SETS[c["set"]]["puzzle"]
+    extra = await db.algs.find({"case_id": case_id}, ALG_FIELDS).to_list(None)
+    try:
+        if puzzle in NXN:
+            moves = cube.normalize(data.moves)
+            refs = tuple(" ".join(x for x in (a["pre"], a["moves"], a["post"]) if x) for a in c["algs"])
+            pre = await asyncio.to_thread(cube.find_pre, int(puzzle[0]), c["setup"], moves, c["mask"], refs)
+            if pre is None:
+                raise HTTPException(400, "Ese algoritmo no resuelve este caso")
+        else:
+            # Pyraminx, Skewb, Megaminx y Square-1: el navegador ya ha comprobado que resuelve el caso
+            moves, pre = cube.normalize_other(puzzle, data.moves), ""
+    except cube.BadAlg as e:
+        raise HTTPException(400, str(e))
+    key = _same_key(puzzle, pre, moves)
+    if any(_same_key(puzzle, a["pre"], a["moves"]) == key for a in [*c["algs"], *extra]):
+        raise HTTPException(409, "Ese algoritmo ya está en este caso")
+    doc = {
+        "id": f"{case_id}.u{uuid.uuid4().hex[:10]}", "case_id": case_id, "set_id": c["set"],
+        "moves": moves, "pre": pre, "post": "", "user_id": user["id"], "at": datetime.now(timezone.utc),
+    }
+    await db.algs.insert_one(doc.copy())
+    return {**public_alg(doc, user), "votes": 0, "voted": False}
+
+
+@api.delete("/algs/{alg_id}")
+async def delete_alg(alg_id: str, user: dict = Depends(current_user)):
+    a = await db.algs.find_one({"id": alg_id}, ALG_FIELDS)
+    if not a:
+        raise HTTPException(404, "Algoritmo no encontrado")
+    if a["user_id"] != user["id"]:
+        raise HTTPException(403, "Solo puedes borrar los algoritmos que has añadido tú")
+    await db.algs.delete_one({"id": alg_id})
+    await db.votes.delete_many({"alg_id": alg_id})
+    await db.favorites.delete_many({"alg_id": alg_id})
+    return {"deleted": alg_id}
+
+
 @api.post("/algs/{alg_id}/vote")
 async def toggle_vote(alg_id: str, user: dict = Depends(current_user)):
-    case_id = ALG_CASE.get(alg_id)
-    if not case_id:
+    c, a = await find_alg(alg_id)
+    if not a:
         raise HTTPException(404, "Algoritmo no encontrado")
     q = {"user_id": user["id"], "alg_id": alg_id}
     if await db.votes.find_one(q):
         await db.votes.delete_one(q)
         voted = False
     else:
-        await db.votes.insert_one({**q, "case_id": case_id, "set_id": CASES[case_id]["set"],
-                                   "at": datetime.now(timezone.utc)})
+        await db.votes.insert_one({**q, "case_id": c["id"], "set_id": c["set"], "at": datetime.now(timezone.utc)})
         voted = True
     return {"voted": voted, "votes": await db.votes.count_documents({"alg_id": alg_id})}
 
@@ -255,26 +355,36 @@ async def set_favorite(case_id: str, data: FavoriteIn, user: dict = Depends(curr
     if data.alg_id is None:
         await db.favorites.delete_one(q)
         return {"favorite": None}
-    if ALG_CASE.get(data.alg_id) != case_id:
+    owner, _ = await find_alg(data.alg_id)
+    if not owner or owner["id"] != case_id:
         raise HTTPException(400, "Ese algoritmo no es de este caso")
     await db.favorites.update_one(q, {"$set": {"alg_id": data.alg_id, "set_id": c["set"]}}, upsert=True)
     return {"favorite": data.alg_id}
 
 
+async def algs_by_id(ids) -> dict[str, dict]:
+    """Algoritmos de los usuarios con esos ids (los de la base de datos no hace falta buscarlos)."""
+    ids = [i for i in set(ids) if i not in ALG_CASE]
+    return {a["id"]: a async for a in db.algs.find({"id": {"$in": ids}}, ALG_FIELDS)} if ids else {}
+
+
 @api.get("/favorites")
 async def favorites(user: dict = Depends(current_user)):
+    favs = await db.favorites.find({"user_id": user["id"]}).to_list(None)
+    extra = await algs_by_id(f["alg_id"] for f in favs)
     out = []
-    async for f in db.favorites.find({"user_id": user["id"]}):
+    for f in favs:
         c = CASES.get(f["case_id"])
         if not c:
             continue
-        alg = next((a for a in c["algs"] if a["id"] == f["alg_id"]), None)
-        if not alg:  # el algoritmo se quitó de la base de datos
+        alg = next((a for a in c["algs"] if a["id"] == f["alg_id"]), None) or extra.get(f["alg_id"])
+        if not alg:  # el algoritmo se quitó
             continue
         method = next((m for m in METHODS if c["set"] in m["sets"]), None)
-        out.append({"case": summary(c, {}, f["alg_id"]), "set": SETS[c["set"]]["name"],
+        mine = [alg] if alg["id"] in extra else []
+        out.append({"case": summary(c, {}, f["alg_id"], mine), "set": SETS[c["set"]]["name"],
                     "puzzle": SETS[c["set"]]["puzzle"], "method": method["name"] if method else "",
-                    "order": CASE_ORDER[c["id"]], "alg": alg})
+                    "order": CASE_ORDER[c["id"]], "alg": public_alg(alg, user)})
     out.sort(key=lambda x: x["order"])
     return out
 
@@ -288,14 +398,44 @@ async def most_voted(set_id: str | None = None, limit: int = 30):
         {"$sort": {"n": -1}},
         {"$limit": min(limit, 100)},
     ]).to_list(None)
+    extra = await algs_by_id(r["_id"] for r in rows)
     out = []
     for r in rows:
-        c = CASES.get(ALG_CASE.get(r["_id"], ""))
+        alg = extra.get(r["_id"])
+        c = CASES.get(alg["case_id"] if alg else ALG_CASE.get(r["_id"], ""))
         if not c:
             continue
-        alg = next(a for a in c["algs"] if a["id"] == r["_id"])
-        out.append({"case": summary(c, {}), "set": SETS[c["set"]]["name"], "alg": alg, "votes": r["n"]})
+        alg = alg or next(a for a in c["algs"] if a["id"] == r["_id"])
+        out.append({"case": summary(c, {}), "set": SETS[c["set"]]["name"], "alg": public_alg(alg), "votes": r["n"]})
     return out
+
+
+# ---------- Modo entrenamiento ----------
+# Casos de un paso (o de algunos de sus grupos) con lo necesario para practicarlos: la mezcla que
+# crea el caso y el algoritmo que se enseña al final (tu favorito o, si no, el más votado).
+@api.get("/train/{set_id}")
+async def train(set_id: str, group: list[str] = Query(default=[]), user: dict | None = Depends(optional_user)):
+    s = SETS.get(set_id)
+    if not s:
+        raise HTTPException(404, "Grupo de casos no encontrado")
+    groups = set(group)
+    cases = [c for c in CASES_BY_SET.get(set_id, []) if not groups or c["group"] in groups]
+    if len(cases) > BIG_SET * 2 or (not groups and s["count"] > BIG_SET):
+        raise HTTPException(400, "Hay demasiados casos: elige menos grupos")
+    counts = await vote_counts(set_id=set_id)
+    extras = await user_algs(set_id=set_id)
+    favs = await user_favs(user, set_id)
+    out = []
+    for c in cases:
+        algs = ranked(c, counts, extras.get(c["id"], ()))
+        fav = next((a for a in algs if a["id"] == favs.get(c["id"])), None)
+        a = fav or (algs[0] if algs else None)
+        out.append({
+            **{k: c[k] for k in ("id", "name", "group", "diagram", "setup", "n", "mask")},
+            "alg": a and {k: a[k] for k in ("id", "moves", "pre", "post")},
+            "favorite": fav is not None,
+        })
+    return {"set": {k: s[k] for k in ("id", "name", "puzzle", "method", "count", "groups")}, "cases": out}
 
 
 # ---------- Cronómetro: tiempos de cada usuario ----------

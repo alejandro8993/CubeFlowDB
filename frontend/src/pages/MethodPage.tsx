@@ -31,6 +31,12 @@ export default function MethodPage() {
       </Link>
       <h1 className="title">{method.alone ? `${method.puzzle} · ${td(method.name)}` : td(method.name)}</h1>
       <p className="muted">{td(method.description)}</p>
+      <Link
+        className="train-link"
+        to={`/entrenar?${new URLSearchParams({ p: method.puzzle, m: method.id, s: tab.id, ...(group ? { g: group } : {}) })}`}
+      >
+        {t("train.thisStep")}
+      </Link>
 
       {method.sets.length > 1 && (
         <div className="tabs" role="tablist">

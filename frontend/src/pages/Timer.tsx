@@ -35,7 +35,7 @@ async function migrateOldTimes() {
 const value = (x: Solve) => (x.p < 0 ? Infinity : x.t + x.p);
 
 // Opción sí/no guardada en este navegador
-function useFlag(key: string, initial: boolean) {
+export function useFlag(key: string, initial: boolean) {
   const [v, setV] = useState(() => { const s = localStorage.getItem(key); return s === null ? initial : s === "1"; });
   const set = (x: boolean) => { setV(x); localStorage.setItem(key, x ? "1" : "0"); };
   return [v, set] as const;

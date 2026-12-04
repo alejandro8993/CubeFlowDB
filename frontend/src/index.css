@@ -122,6 +122,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .trying { margin: 0 0 8px; color: #9dbcff; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .trying code { color: #eee; }
 .train-link { display: inline-block; margin-top: 2px; }
+.setup-box { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border: 1px solid #262626; border-radius: 12px; background: #0d0d0f; }
+.setup-box > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.setup-box code { color: #eee; word-break: break-word; }
+.setup-box button.on { background: #1e2a44; border-color: #2f5fd0; color: #9dbcff; }
 
 /* Favoritos */
 .favorites { max-width: 760px; }

@@ -23,6 +23,7 @@ export default function CasePage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [allAlgs, setAllAlgs] = useState(false);
+  const [fromSolved, setFromSolved] = useState(false); // el visor crea el caso desde el cubo resuelto
   // Añadir un algoritmo: formulario abierto, texto escrito, si se está probando en el visor y error al comprobarlo
   const [addOpen, setAddOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -44,6 +45,7 @@ export default function CasePage() {
 
   useEffect(() => {
     setAllAlgs(false);
+    setFromSolved(false);
     setAddOpen(false);
     setDraft("");
   }, [id]);
@@ -53,7 +55,9 @@ export default function CasePage() {
 
   const alg = c.algs.find((a) => a.id === sel) ?? c.algs[0];
   const cube = /^\dx\d$/.test(c.set.puzzle); // los cubos NxN se ven en 3D; el resto, paso a paso en 2D
-  const play = trial ?? (alg ? full(alg) : "");
+  // Lo que muestra el visor: desde el cubo resuelto, la mezcla del caso; si no, el algoritmo desde el caso
+  const start = fromSolved ? "" : c.setup;
+  const play = fromSolved ? c.setup : trial ?? (alg ? full(alg) : "");
   // Los primeros y, si está más abajo, el que se está viendo
   const visible = c.algs.filter((a, i) => allAlgs || i < FIRST || a.id === alg?.id);
   const hidden = c.algs.length - visible.length;
@@ -83,7 +87,7 @@ export default function CasePage() {
     } finally { setBusy(false); }
   };
 
-  const pick = (a: Alg) => { setSel(a.id); setTrial(null); };
+  const pick = (a: Alg) => { setSel(a.id); setTrial(null); setFromSolved(false); };
 
   const openAdd = () => {
     if (needLogin()) return;
@@ -99,7 +103,7 @@ export default function CasePage() {
 
   const tryDraft = () => {
     const moves = draft.trim();
-    if (moves) { setTrial(moves); setAddError(""); }
+    if (moves) { setTrial(moves); setFromSolved(false); setAddError(""); }
   };
 
   const add = async () => {
@@ -117,6 +121,7 @@ export default function CasePage() {
       setC((cur) => cur && { ...cur, algs: [...cur.algs, a] });
       setSel(a.id);
       setTrial(null);
+      setFromSolved(false);
       setDraft("");
       setAddOpen(false);
     } catch (e) {
@@ -155,7 +160,12 @@ export default function CasePage() {
 
       <div className="case-layout">
         <div>
-          {trial !== null && (
+          {fromSolved ? (
+            <p className="trying small">
+              {t("case.fromSolved")}
+              <button className="link" onClick={() => setFromSolved(false)}>{t("case.setupBack")}</button>
+            </p>
+          ) : trial !== null && (
             <p className="trying small">
               {t("case.trying")}: <code>{trial}</code>
               <button className="link" onClick={() => setTrial(null)}>{t("case.stopTrying")}</button>
@@ -164,11 +174,20 @@ export default function CasePage() {
           {!play ? (
             <p className="muted">{t("case.noAlgs")}</p>
           ) : cube ? (
-            <CubeViewer n={c.n} setup={c.setup} alg={play} mask={c.mask} />
+            <CubeViewer n={c.n} setup={start} alg={play} mask={c.mask} />
           ) : (
-            <StepViewer puzzle={c.set.puzzle as SimId} setup={c.setup} alg={play} />
+            <StepViewer puzzle={c.set.puzzle as SimId} setup={start} alg={play} />
           )}
           {cube && <p className="muted small">{t("case.drag")}</p>}
+          <div className="setup-box">
+            <div>
+              <span className="muted small">{t("case.setup")}</span>
+              <code>{c.setup}</code>
+            </div>
+            <button className={fromSolved ? "on" : ""} aria-pressed={fromSolved} onClick={() => setFromSolved(!fromSolved)}>
+              {fromSolved ? t("case.setupBack") : t("case.setupPlay")}
+            </button>
+          </div>
         </div>
 
         <div>
@@ -177,7 +196,7 @@ export default function CasePage() {
           {!user && <p className="muted small"><Link to="/login">{t("case.login")}</Link>{t("case.loginRest")}</p>}
           <ol className="alg-list">
             {visible.map((a) => (
-              <li key={a.id} className={trial === null && a.id === alg?.id ? "active" : ""}>
+              <li key={a.id} className={!fromSolved && trial === null && a.id === alg?.id ? "active" : ""}>
                 <button className="alg-text" onClick={() => pick(a)} title={t("case.show")}>
                   {a.pre && <span className="auf">({a.pre}) </span>}
                   {a.moves}

@@ -19,6 +19,59 @@ interface Engine {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Letra de cada cara, sobre su centro. Va fija en el espacio (U es siempre la cara de arriba): gira
+// con el ratón, pero no con los movimientos, tampoco con x, y, z.
+// [letra, hacia dónde mira, giro en x e y del plano (que mira a +z) para leerse derecha desde fuera]
+const FACES: [string, [number, number, number], number, number][] = [
+  ["U", [0, 1, 0], -Math.PI / 2, 0],
+  ["D", [0, -1, 0], Math.PI / 2, 0],
+  ["R", [1, 0, 0], 0, Math.PI / 2],
+  ["L", [-1, 0, 0], 0, -Math.PI / 2],
+  ["F", [0, 0, 1], 0, 0],
+  ["B", [0, 0, -1], 0, Math.PI],
+];
+
+function letterTexture(ch: string) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "rgba(0, 0, 0, 0.5)"; // círculo oscuro para que se lea sobre cualquier color
+  g.beginPath();
+  g.arc(64, 64, 62, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#fff";
+  g.font = "700 82px system-ui, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(ch, 64, 69);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function faceLetters(step: number) {
+  const group = new THREE.Group();
+  const geo = new THREE.PlaneGeometry(1, 1);
+  const size = Math.min(0.62, step * 0.7);
+  for (const [ch, [x, y, z], rx, ry] of FACES) {
+    const mat = new THREE.MeshBasicMaterial({ map: letterTexture(ch), transparent: true, depthWrite: false });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z).multiplyScalar(1.51); // justo por fuera de las pegatinas
+    m.rotation.set(rx, ry, 0);
+    m.scale.setScalar(size);
+    group.add(m);
+  }
+  const dispose = () => {
+    group.children.forEach((o) => {
+      const mat = (o as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      mat.map?.dispose();
+      mat.dispose();
+    });
+    geo.dispose();
+  };
+  return { group, dispose };
+}
+
 export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const engine = useRef<Engine | null>(null);
@@ -60,6 +113,8 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
     scene.add(view);
 
     const step = 3 / n;
+    const letters = faceLetters(step);
+    view.add(letters.group);
     const off = (n - 1) / 2;
     let cubies: THREE.Mesh[] = [];
     const idx = (v: number) => Math.round(v / step + off);
@@ -150,6 +205,7 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      letters.dispose();
       renderer.dispose();
       el.removeChild(renderer.domElement);
       engine.current = null;

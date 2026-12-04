@@ -7,8 +7,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import CaseDiagram, { type Diagram } from "../CaseDiagram";
+import CubeViewer from "../CubeViewer";
 import { useI18n } from "../i18n";
 import { PUZZLES, type PuzzleId } from "../puzzles";
+import type { SimId } from "../sim";
+import StepViewer from "../StepViewer";
 import type { Method } from "../types";
 import { fmt, useFlag } from "./Timer";
 
@@ -52,6 +55,9 @@ export default function Train() {
   const [params, setParams] = useSearchParams();
   const [showCase, setShowCase] = useFlag("cf-train-case", true);
   const [useTimer, setUseTimer] = useFlag("cf-train-timer", true);
+  // Simulador con la mezcla: se ve de entrada en los métodos de principiantes; en el resto, si se elige
+  const [simBeginner, setSimBeginner] = useFlag("cf-train-sim-beginner", true);
+  const [simOther, setSimOther] = useFlag("cf-train-sim", false);
   const [methods, setMethods] = useState<Method[] | null>(null);
   const [data, setData] = useState<{ set: string; cases: TrainCase[] } | null>(null);
   const [error, setError] = useState("");
@@ -65,6 +71,9 @@ export default function Train() {
   const method = methods?.find((m) => m.id === q.get("m")) ?? methods?.[0];
   const set = method?.sets.find((s) => s.id === q.get("s")) ?? method?.sets[0];
   const big = !!set && set.count > BIG;
+  const beginner = !!method?.id.startsWith("principiantes");
+  const showSim = beginner ? simBeginner : simOther;
+  const setShowSim = beginner ? setSimBeginner : setSimOther;
   const chosen = set ? q.getAll("g").filter((g) => set.groups.includes(g)) : [];
   // En los pasos enormes se cargan solo los grupos elegidos (al menos uno)
   const groups = big && set ? (chosen.length ? chosen : [set.groups[0]]) : [];
@@ -308,6 +317,10 @@ export default function Train() {
             <input type="checkbox" checked={useTimer} onChange={(e) => { setUseTimer(e.target.checked); setPhase("idle"); }} />
             {t("train.timer")}
           </label>
+          <label className="check">
+            <input type="checkbox" checked={showSim} onChange={(e) => setShowSim(e.target.checked)} />
+            {t("train.sim")}
+          </label>
         </div>
       </div>
 
@@ -400,6 +413,16 @@ export default function Train() {
             <p className="muted small hide-busy">{t("train.progress", { k: deck.pos + 1, n: deck.order.length })}</p>
             <p className="muted small hide-busy train-label">{t("train.scramble")}</p>
             <pre className="scramble train-scramble">{scramble}</pre>
+            {showSim && (
+              <div className="train-sim hide-busy">
+                <p className="muted small">{t(cube ? "train.simHint" : "train.simHintOther")}</p>
+                {cube ? (
+                  <CubeViewer n={card.c.n} setup="" alg={scramble} />
+                ) : (
+                  <StepViewer puzzle={puzzle as SimId} setup="" alg={scramble} />
+                )}
+              </div>
+            )}
             {(showCase || revealed) && (
               <div className="train-diagram hide-busy">
                 <div style={{ transform: `rotate(${DEG[card.auf]}deg)` }}>

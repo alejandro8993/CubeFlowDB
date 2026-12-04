@@ -177,6 +177,9 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .train-card p { margin: 0; }
 .train-label { text-align: center; }
 .train-scramble { margin: 0; }
+.train-sim { display: flex; flex-direction: column; gap: 6px; }
+.train-sim > p { text-align: center; }
+.train-sim .viewer .cube { height: 320px; }
 .train-diagram { display: flex; justify-content: center; }
 .train-diagram > div { transition: transform 0.2s; }
 .train-clock { font-size: clamp(3rem, 10vw, 5.5rem); padding: 4px 0; }

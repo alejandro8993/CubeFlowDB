@@ -4,7 +4,7 @@ import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js"
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {
   COLORS, DARK, MEGA_COLORS,
-  addLights, facelet, makeCubie, mat, prism, v3,
+  addLights, makeCubie, mat, piece, prism, SHARP, v3,
 } from "./puzzleStyle";
 import type { PuzzleId } from "./puzzles";
 
@@ -45,8 +45,8 @@ function buildPyraminx() {
         .add(C.clone().sub(A).multiplyScalar(j / 3));
     for (let i = 0; i < 3; i++)
       for (let j = 0; j < 3 - i; j++) {
-        g.add(facelet([P(i, j), P(i + 1, j), P(i, j + 1)], colors[f]));
-        if (i + j <= 1) g.add(facelet([P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], colors[f]));
+        g.add(piece([P(i, j), P(i + 1, j), P(i, j + 1)], colors[f], SHARP));
+        if (i + j <= 1) g.add(piece([P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], colors[f], SHARP));
       }
   }
   return g;
@@ -86,10 +86,10 @@ function buildMegaminx() {
     const Q = (i: number) => face[i].clone().lerp(face[(i + 1) % 5], 1 - t);
     const color = MEGA_COLORS[idx];
 
-    g.add(facelet(W, color));
+    g.add(piece(W, color));
     for (let i = 0; i < 5; i++) {
-      g.add(facelet([face[i], P(i), W[i], Q((i + 4) % 5)], color));
-      g.add(facelet([P(i), Q(i), W[(i + 1) % 5], W[i]], color));
+      g.add(piece([face[i], P(i), W[i], Q((i + 4) % 5)], color));
+      g.add(piece([P(i), Q(i), W[(i + 1) % 5], W[i]], color));
     }
   });
   return g;
@@ -109,9 +109,9 @@ function buildSkewb() {
         return v3(c[0], c[1], c[2]);
       };
       const color = COLORS[k * 2 + (s === 1 ? 0 : 1)];
-      g.add(facelet([pt(1, 0), pt(0, 1), pt(-1, 0), pt(0, -1)], color));
+      g.add(piece([pt(1, 0), pt(0, 1), pt(-1, 0), pt(0, -1)], color, SHARP));
       for (const [a, b] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
-        g.add(facelet([pt(a, 0), pt(a, b), pt(0, b)], color));
+        g.add(piece([pt(a, 0), pt(a, b), pt(0, b)], color, SHARP));
       }
     }
   return g;

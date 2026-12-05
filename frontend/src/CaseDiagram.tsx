@@ -1,5 +1,5 @@
-import { useId, useMemo } from "react";
-import { LETTER_COLORS, DARK, hex } from "./puzzleStyle";
+import { type ReactNode, useId, useMemo } from "react";
+import { LETTER_COLORS, hex, seam, shades } from "./puzzleStyle";
 import { draw } from "./sim";
 
 // Cubos NxN: vista "top" o "iso" con las caras u, f, r (b, l). Resto de puzzles: una vista
@@ -19,7 +19,59 @@ export interface Diagram {
 
 type CubeDiagram = Diagram & { n: number; u: string; f: string; r: string };
 
-const col = (ch: string) => hex(LETTER_COLORS[ch] ?? LETTER_COLORS.X);
+const num = (ch: string) => LETTER_COLORS[ch] ?? LETTER_COLORS.X;
+const seamOf = (ch: string) => hex(seam(num(ch)));
+
+// Stickerless: un degradado por color (claro arriba a la izquierda, oscuro abajo a la derecha)
+function useGrads(letters: string) {
+  const id = "g" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  const used = [...new Set(letters.split(""))];
+  const defs = (
+    <defs>
+      {used.map((ch) => {
+        const [hi, c, lo] = shades(num(ch));
+        return (
+          <linearGradient key={ch} id={id + ch} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor={hex(hi)} />
+            <stop offset="0.55" stopColor={hex(c)} />
+            <stop offset="1" stopColor={hex(lo)} />
+          </linearGradient>
+        );
+      })}
+    </defs>
+  );
+  return { defs, fill: (ch: string) => `url(#${id}${ch})`, id };
+}
+
+// Distancia del centro de un polígono a su lado más cercano (para que las juntas no se coman las piezas pequeñas)
+function inner(pts: P2[]) {
+  const c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
+  return Math.min(...pts.map((p, i) => {
+    const q = pts[(i + 1) % pts.length], dx = q[0] - p[0], dy = q[1] - p[1];
+    return Math.abs((c[0] - p[0]) * dy - (c[1] - p[1]) * dx) / (Math.hypot(dx, dy) || 1);
+  }));
+}
+
+// Polígono convexo encogido una distancia fija (deja la junta igual de ancha en todas las piezas)
+type P2 = [number, number];
+function inset(pts: P2[], d: number): P2[] {
+  const n = pts.length;
+  let a = 0;
+  for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; }
+  const sg = a > 0 ? 1 : -1;
+  const L = pts.map((p, i) => {
+    const q = pts[(i + 1) % n];
+    const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1;
+    return { p: [p[0] - (dy / l) * sg * d, p[1] + (dx / l) * sg * d] as P2, v: [dx, dy] as P2 };
+  });
+  return L.map((_, i) => {
+    const A = L[(i + n - 1) % n], B = L[i];
+    const den = A.v[0] * B.v[1] - A.v[1] * B.v[0];
+    if (Math.abs(den) < 1e-9) return B.p;
+    const t = ((B.p[0] - A.p[0]) * B.v[1] - (B.p[1] - A.p[1]) * B.v[0]) / den;
+    return [A.p[0] + A.v[0] * t, A.p[1] + A.v[1] * t];
+  });
+}
 
 // Vista superior: cara de arriba + franja de cada lado (OLL, PLL, ZBLL, 1LLL, paridades)
 function Top({ d, size }: { d: CubeDiagram; size: number }) {
@@ -29,23 +81,28 @@ function Top({ d, size }: { d: CubeDiagram; size: number }) {
   const total = n + 2 * (strip + gap);
   const s = size / total;
   const o = (strip + gap) * s;
-  const r = s * 0.14;
-  const cells = [];
+  const r = s * 0.12;
+  const g = useGrads(d.u + (d.f ?? "") + (d.r ?? "") + (d.b ?? "") + (d.l ?? ""));
+  const seams = [], cells = [];
   for (let i = 0; i < n * n; i++) {
     const x = i % n, y = Math.floor(i / n);
-    cells.push(<rect key={"u" + i} x={o + x * s + s * 0.05} y={o + y * s + s * 0.05} width={s * 0.9} height={s * 0.9} rx={r} fill={col(d.u[i])} />);
+    // fondo de cada pieza con su color oscuro (las juntas) y la pieza con su degradado
+    seams.push(<rect key={"j" + i} x={o + x * s} y={o + y * s} width={s} height={s} fill={seamOf(d.u[i])} />);
+    cells.push(<rect key={"u" + i} x={o + x * s + s * 0.045} y={o + y * s + s * 0.045} width={s * 0.91} height={s * 0.91} rx={r} fill={g.fill(d.u[i])} />);
   }
   const side = (str: string | undefined, key: string, horiz: boolean, at: number) =>
     (str ?? "").split("").map((ch, i) =>
       horiz ? (
-        <rect key={key + i} x={o + i * s + s * 0.08} y={at} width={s * 0.84} height={strip * s} rx={r * 0.6} fill={col(ch)} />
+        <rect key={key + i} x={o + i * s + s * 0.06} y={at} width={s * 0.88} height={strip * s} rx={r * 0.7} fill={g.fill(ch)} stroke={seamOf(ch)} strokeWidth={s * 0.035} />
       ) : (
-        <rect key={key + i} x={at} y={o + i * s + s * 0.08} width={strip * s} height={s * 0.84} rx={r * 0.6} fill={col(ch)} />
+        <rect key={key + i} x={at} y={o + i * s + s * 0.06} width={strip * s} height={s * 0.88} rx={r * 0.7} fill={g.fill(ch)} stroke={seamOf(ch)} strokeWidth={s * 0.035} />
       )
     );
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img">
-      <rect x={o - s * 0.02} y={o - s * 0.02} width={n * s + s * 0.04} height={n * s + s * 0.04} rx={r * 1.4} fill={hex(DARK)} />
+      {g.defs}
+      <clipPath id={g.id + "clip"}><rect x={o} y={o} width={n * s} height={n * s} rx={r * 1.6} /></clipPath>
+      <g clipPath={`url(#${g.id}clip)`}>{seams}</g>
       {cells}
       {side(d.b, "b", true, 0)}
       {side(d.f, "f", true, o + n * s + gap * s)}
@@ -99,11 +156,13 @@ function Iso({ d, size }: { d: CubeDiagram; size: number }) {
   const scale = (size * 0.94) / Math.max(xs[1] - xs[0], ys[1] - ys[0]);
   const ox = (size - (xs[1] - xs[0]) * scale) / 2, oy = (size - (ys[1] - ys[0]) * scale) / 2;
   const T = ([x, y]: [number, number]) => `${(x - xs[0]) * scale + ox},${(y - ys[0]) * scale + oy}`;
+  const g = useGrads(d.u + d.f + d.r);
+  const seams: ReactNode[] = [];
   const quad = (pts: [number, number, number][], ch: string, key: string) => {
     const c = pts.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4, a[2] + p[2] / 4], [0, 0, 0]);
-    const k = 0.86;
-    const q = pts.map((p) => P(c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k, c[2] + (p[2] - c[2]) * k));
-    return <polygon key={key} points={q.map(T).join(" ")} fill={col(ch)} stroke={col(ch)} strokeWidth={scale * 0.08} strokeLinejoin="round" />;
+    const at = (k: number) => pts.map((p) => P(c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k, c[2] + (p[2] - c[2]) * k));
+    seams.push(<polygon key={"j" + key} points={at(1).map(T).join(" ")} fill={seamOf(ch)} stroke={seamOf(ch)} strokeWidth={scale * 0.05} strokeLinejoin="round" />);
+    return <polygon key={key} points={at(0.86).map(T).join(" ")} fill={g.fill(ch)} stroke={g.fill(ch)} strokeWidth={scale * 0.06} strokeLinejoin="round" />;
   };
   const polys = [];
   for (let i = 0; i < n * n; i++) {
@@ -113,11 +172,15 @@ function Iso({ d, size }: { d: CubeDiagram; size: number }) {
     polys.push(quad([[a, y, n], [a + 1, y, n], [a + 1, y - 1, n], [a, y - 1, n]], d.f[i], "f" + i));
     polys.push(quad([[n, y, n - a], [n, y, n - a - 1], [n, y - 1, n - a - 1], [n, y - 1, n - a]], d.r[i], "r" + i));
   }
-  const body = [P(0, n, 0), P(n, n, 0), P(n, 0, 0), P(n, 0, n), P(0, 0, n), P(0, n, n)];
+  // luz desde arriba: la cara de delante algo más oscura y la de la derecha, más
+  const face = (pts: [number, number, number][]) => pts.map((p) => T(P(...p))).join(" ");
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img">
-      <polygon points={body.map(T).join(" ")} fill={hex(DARK)} stroke={hex(DARK)} strokeWidth={scale * 0.12} strokeLinejoin="round" />
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img">
+      {g.defs}
+      {seams}
       {polys}
+      <polygon points={face([[0, n, n], [n, n, n], [n, 0, n], [0, 0, n]])} fill="#000" opacity={0.07} />
+      <polygon points={face([[n, n, n], [n, n, 0], [n, 0, 0], [n, 0, n]])} fill="#000" opacity={0.16} />
     </svg>
   );
 }
@@ -129,18 +192,23 @@ export function Net({ view, s, size = 120, fluid = false }: { view: string; s: s
   const [x0, y0, x1, y1] = box;
   const pad = Math.max(x1 - x0, y1 - y0) * 0.05;
   const sw = Math.max(x1 - x0, y1 - y0) * 0.012;
+  const g = useGrads(polys.map((p) => p.c).join(""));
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg" role="img" width={fluid ? "100%" : size} height={fluid ? "100%" : size}
       viewBox={`${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`}
     >
+      {g.defs}
       {backs?.map((pts, i) => (
-        <polygon key={"b" + i} points={pts.map((q) => q.join(",")).join(" ")} fill={hex(DARK)} stroke={hex(DARK)} strokeWidth={sw * 3} strokeLinejoin="round" />
+        <polygon key={"b" + i} points={pts.map((q) => q.join(",")).join(" ")} fill="#24272d" stroke="#24272d" strokeWidth={sw * 2} strokeLinejoin="round" />
+      ))}
+      {polys.map((p, i) => (
+        <polygon key={"j" + i} points={p.pts.map((q) => q.join(",")).join(" ")} fill={seamOf(p.c)} stroke={seamOf(p.c)} strokeWidth={sw * 0.8} strokeLinejoin="round" />
       ))}
       {polys.map((p, i) => (
         <polygon
-          key={i} points={p.pts.map((q) => q.join(",")).join(" ")} fill={col(p.c)}
-          stroke={hex(DARK)} strokeWidth={sw} strokeLinejoin="round"
+          key={i} points={inset(p.pts as P2[], Math.min(sw * 0.9, inner(p.pts as P2[]) * 0.22)).map((q) => q.join(",")).join(" ")} fill={g.fill(p.c)}
+          stroke={g.fill(p.c)} strokeWidth={Math.min(sw * 0.6, inner(p.pts as P2[]) * 0.15)} strokeLinejoin="round"
         />
       ))}
     </svg>

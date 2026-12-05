@@ -3,7 +3,7 @@
 // con la vista desplegada).
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { DARK, facelet, LETTER_COLORS, mat, MASK, SIM_SPEED } from "./puzzleStyle";
+import { DARK, facelet, FIT, LETTER_COLORS, mat, MASK, seam, SHARP, SIM_SPEED } from "./puzzleStyle";
 import { animate, makeScene } from "./scene3d";
 import { sticker, type SimId } from "./sim";
 import { centroid, cross, dot, sub, unit, type V3 } from "./sim/geom";
@@ -42,14 +42,14 @@ export default function Viewer3D({ puzzle, keys, toks, pos, speed }: Props) {
       if (dot(n, centroid(f.pts)) < 0) n = [-n[0], -n[1], -n[2]];
       const back = facelet(f.pts.map((p) => new THREE.Vector3(...p)), DARK, 1, 0);
       back.position.set(-n[0] * 0.03, -n[1] * 0.03, -n[2] * 0.03);
-      const front = facelet(f.pts.map((p) => new THREE.Vector3(...p)), MASK);
+      const front = facelet(f.pts.map((p) => new THREE.Vector3(...p)), MASK, FIT, puzzle === "megaminx" ? 0.25 : SHARP);
       g.add(back, front);
       root.add(g);
-      return { g, front };
+      return { g, front, back };
     });
     fit();
 
-    const paint = (k: string) => slots.forEach((s, i) => { s.front.material = mat(LETTER_COLORS[k[i]] ?? MASK); });
+    const paint = (k: string) => slots.forEach((s, i) => { const c = LETTER_COLORS[k[i]] ?? MASK; s.front.material = mat(c); s.back.material = mat(seam(c)); });
     let finish: (() => void) | null = null;
     const turn = (tok: string, ms: number, to: string) => {
       finish?.(); // si había un giro a medias, se termina de golpe

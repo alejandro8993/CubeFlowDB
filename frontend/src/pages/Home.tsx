@@ -5,46 +5,28 @@ import PuzzlePreview from "../PuzzlePreview";
 import { PUZZLES, type Puzzle } from "../puzzles";
 import { SOCIAL } from "../site";
 
-// Logos de las redes sociales, con sus colores
-const TIKTOK_NOTE = "M16.6 3c.3 2.3 1.9 4 4.2 4.2v3.2c-1.6 0-3-.5-4.2-1.3v6.2a5.8 5.8 0 1 1-5.8-5.8c.3 0 .6 0 .9.1v3.3a2.6 2.6 0 1 0 1.7 2.4V3h3.2Z";
-
+// Logos de las redes sociales: siluetas de un solo color (el gris lo pone el CSS con currentColor)
 function SocialLogo({ id }: { id: (typeof SOCIAL)[number]["id"] }) {
-  const common = { width: 44, height: 44, viewBox: "0 0 48 48", "aria-hidden": true } as const;
+  const common = { width: 32, height: 32, viewBox: "0 0 24 24", "aria-hidden": true } as const;
   if (id === "instagram")
     return (
       <svg {...common}>
-        <defs>
-          <radialGradient id="ig-grad" cx="0.3" cy="1.07" r="1.3">
-            <stop offset="0" stopColor="#fdf497" />
-            <stop offset="0.05" stopColor="#fdf497" />
-            <stop offset="0.45" stopColor="#fd5949" />
-            <stop offset="0.6" stopColor="#d6249f" />
-            <stop offset="0.9" stopColor="#285aeb" />
-          </radialGradient>
-        </defs>
-        <rect width="48" height="48" rx="12" fill="url(#ig-grad)" />
-        <g fill="none" stroke="#fff" strokeWidth="3.2">
-          <rect x="11" y="11" width="26" height="26" rx="8" />
-          <circle cx="24" cy="24" r="6.3" />
+        <g fill="none" stroke="currentColor" strokeWidth="2.1">
+          <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.4" />
+          <circle cx="12" cy="12" r="4.4" />
         </g>
-        <circle cx="31.4" cy="16.6" r="1.9" fill="#fff" />
+        <circle cx="17.5" cy="6.5" r="1.35" fill="currentColor" />
       </svg>
     );
   if (id === "tiktok")
     return (
       <svg {...common}>
-        <rect width="48" height="48" rx="12" fill="#000" stroke="#333" />
-        <g transform="translate(6.6 7.3) scale(1.35)">
-          <path d={TIKTOK_NOTE} fill="#25f4ee" transform="translate(-0.9 -0.9)" />
-          <path d={TIKTOK_NOTE} fill="#fe2c55" transform="translate(0.9 0.9)" />
-          <path d={TIKTOK_NOTE} fill="#fff" />
-        </g>
+        <path fill="currentColor" d="M16.6 2c.3 2.6 1.9 4.3 4.4 4.5v3.4c-1.6.1-3.1-.4-4.4-1.3v6.3a6.1 6.1 0 1 1-6.1-6.1c.3 0 .6 0 1 .1v3.4a2.8 2.8 0 1 0 1.8 2.6V2h3.3Z" />
       </svg>
     );
   return (
     <svg {...common}>
-      <rect x="2" y="9" width="44" height="30" rx="9" fill="#ff0000" />
-      <path d="M20 16.5 32.5 24 20 31.5Z" fill="#fff" />
+      <path fill="currentColor" fillRule="evenodd" d="M5.6 4.6h12.8A4.6 4.6 0 0 1 23 9.2v5.6a4.6 4.6 0 0 1-4.6 4.6H5.6A4.6 4.6 0 0 1 1 14.8V9.2a4.6 4.6 0 0 1 4.6-4.6ZM9.8 8.6v6.8l5.9-3.4-5.9-3.4Z" />
     </svg>
   );
 }

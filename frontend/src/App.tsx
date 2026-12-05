@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext";
+import { useBackendStatus } from "./backend";
 import { LANGS, useI18n } from "./i18n";
 import CasePage from "./pages/CasePage";
 import Contact from "./pages/Contact";
@@ -49,6 +50,19 @@ function Logo() {
   );
 }
 
+// Aviso bajo el logo de la página principal mientras el servidor arranca (Render lo duerme si no hay visitas)
+function BackendNotice() {
+  const status = useBackendStatus();
+  const { t } = useI18n();
+  if (status !== "waking" && status !== "down") return null;
+  return (
+    <div className={`backend-status ${status}`} role="status">
+      {status === "waking" && <span className="spinner" aria-hidden="true" />}
+      {t(status === "waking" ? "backend.waking" : "backend.down")}
+    </div>
+  );
+}
+
 // Nombre del usuario: al pulsarlo se despliega el menú con sus favoritos y la salida
 function UserMenu({ name }: { name: string }) {
   const { logout } = useAuth();
@@ -87,6 +101,7 @@ function UserMenu({ name }: { name: string }) {
 export default function App() {
   const { user } = useAuth();
   const { t, lang, setLang } = useI18n();
+  const onHome = useLocation().pathname === "/";
   return (
     <>
       <header>
@@ -115,6 +130,7 @@ export default function App() {
           </div>
         </nav>
       </header>
+      {onHome && <BackendNotice />}
       <main>
         <Routes>
           <Route path="/" element={<Home />} />

@@ -75,6 +75,8 @@ const UI = {
   "nav.login": ["Entrar", "Log in"],
   "lang.label": ["Idioma", "Language"],
   "loading": ["Cargando…", "Loading…"],
+  "backend.waking": ["Cargando… el servidor se está iniciando, puede tardar hasta un minuto.", "Loading… the server is starting up, this can take up to a minute."],
+  "backend.down": ["No se puede conectar con el servidor. Inténtalo de nuevo más tarde.", "Can't reach the server. Please try again later."],
   "back": ["← Volver", "← Back"],
   "allPuzzles": ["Todos los cubos", "All puzzles"],
   "home.title": ["Elige tu cubo", "Choose your puzzle"],

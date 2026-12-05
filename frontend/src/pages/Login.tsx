@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { useI18n } from "../i18n";
 
@@ -34,6 +34,11 @@ export default function Login() {
       <input type="email" placeholder={t("form.email")} value={email} onChange={(e) => setEmail(e.target.value)} required />
       <input type="password" placeholder={t("form.password")} minLength={8} value={password}
              onChange={(e) => setPassword(e.target.value)} required />
+      {mode === "register" && (
+        <p className="muted small">
+          {t("register.accept")}<Link to="/terminos">{t("legal.termsLink")}</Link>{t("register.and")}<Link to="/privacidad">{t("legal.privacyLink")}</Link>.
+        </p>
+      )}
       {error && <p className="error">{td(error)}</p>}
       <button type="submit" className="primary">{mode === "login" ? t("login.submit") : t("register.submit")}</button>
       <button type="button" className="link" onClick={() => setMode(mode === "login" ? "register" : "login")}>

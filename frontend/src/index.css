@@ -17,7 +17,8 @@ header nav { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .lang button.on { background: #2f5fd0; border-color: #2f5fd0; color: #fff; }
 a { color: #8ab4ff; text-decoration: none; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; color: #fff; }
-main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1 0 auto; width: 100%; max-width: 1132px; box-sizing: border-box; margin: 0 auto; padding: 24px 16px; }
 button, select { background: #1f1f1f; color: #eee; border: 1px solid #333; border-radius: 8px; padding: 8px 14px; cursor: pointer; font: inherit; }
 button:hover { background: #2a2a2a; }
 button.primary { background: #2f5fd0; border-color: #2f5fd0; color: #fff; }
@@ -206,3 +207,28 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .pick-case.on { opacity: 1; background: #101a30; border-color: #2f5fd0; }
 .pick-case span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker-foot { position: sticky; bottom: 0; display: flex; justify-content: center; padding: 14px 0 16px; background: linear-gradient(transparent, #0d0d0f 35%); }
+
+/* Pie de página: términos, privacidad y contacto */
+.site-footer { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px 24px; padding: 18px 24px; border-top: 1px solid #222; color: #8a8f98; font-size: 0.85rem; }
+.site-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; }
+.site-footer a { color: #8a8f98; }
+.site-footer a:hover { color: #fff; }
+
+/* Términos y privacidad */
+.legal { max-width: 760px; margin: 0 auto; line-height: 1.6; }
+.legal h2 { margin-bottom: 4px; }
+.legal h3 { margin: 24px 0 6px; font-size: 1.1rem; }
+.legal ul { padding-left: 22px; }
+.legal li { margin: 4px 0; }
+
+/* Contacto */
+.contact { display: flex; flex-direction: column; gap: 14px; max-width: 560px; margin: 0 auto; }
+.contact h2 { margin-bottom: 0; }
+.contact label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.contact input, .contact textarea { padding: 10px; border-radius: 8px; border: 1px solid #333; background: #151515; color: #eee; font: inherit; font-weight: 400; }
+.contact textarea { resize: vertical; min-height: 140px; }
+.contact label.check { flex-direction: row; align-items: flex-start; gap: 8px; font-weight: 400; }
+.contact label.check input { margin-top: 3px; padding: 0; }
+.contact .hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+.contact button { align-self: flex-start; }
+.contact-ok { padding: 14px 16px; border: 1px solid #2c6e3f; border-radius: 12px; background: #0f2416; color: #b9f0c8; }

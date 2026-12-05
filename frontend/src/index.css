@@ -232,3 +232,10 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .contact .hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
 .contact button { align-self: flex-start; }
 .contact-ok { padding: 14px 16px; border: 1px solid #2c6e3f; border-radius: 12px; background: #0f2416; color: #b9f0c8; }
+
+/* Inicio: redes sociales (solo los logos) */
+.social { display: flex; justify-content: center; gap: 22px; margin: 48px 0 8px; }
+.social-link { display: inline-flex; border-radius: 12px; transition: transform 0.15s, filter 0.15s; }
+.social-link svg { display: block; }
+.social-link:hover { transform: translateY(-2px) scale(1.06); filter: brightness(1.1); }
+.social-link:focus-visible { outline: 2px solid #5b8def; outline-offset: 4px; }

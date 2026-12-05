@@ -79,6 +79,7 @@ const UI = {
   "allPuzzles": ["Todos los cubos", "All puzzles"],
   "home.title": ["Elige tu cubo", "Choose your puzzle"],
   "home.sub": ["Selecciona un puzzle para aprender a resolverlo.", "Pick a puzzle to learn how to solve it."],
+  "home.social": ["Redes sociales de CubeFlow", "CubeFlow on social media"],
   "puzzle.notFound": ["Cubo no encontrado.", "Puzzle not found."],
   "puzzle.pick": ["Elige un método.", "Choose a method."],
   "puzzle.soon": ["Los algoritmos de este puzzle estarán disponibles próximamente.", "Algorithms for this puzzle are coming soon."],

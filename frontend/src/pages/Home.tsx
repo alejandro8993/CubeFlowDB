@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { useI18n } from "../i18n";
 import PuzzlePreview from "../PuzzlePreview";
 import { PUZZLES, type Puzzle } from "../puzzles";
+import { homeMeta, paths } from "../seo";
 import { SOCIAL } from "../site";
+import { useMeta } from "../useMeta";
 
 // Logos de las redes sociales: siluetas de un solo color (el gris lo pone el CSS con currentColor)
 function SocialLogo({ id }: { id: (typeof SOCIAL)[number]["id"] }) {
@@ -36,7 +38,7 @@ function Card({ p }: { p: Puzzle }) {
   const { td } = useI18n();
   return (
     <Link
-      to={`/cubo/${p.id}`}
+      to={paths.puzzle(p.id)}
       className="card"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -49,7 +51,9 @@ function Card({ p }: { p: Puzzle }) {
 }
 
 export default function Home() {
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
+  useMeta(homeMeta(i18n));
   return (
     <>
       <h1 className="title">{t("home.title")}</h1>

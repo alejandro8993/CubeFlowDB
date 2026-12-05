@@ -2,11 +2,15 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { useI18n } from "../i18n";
+import { pageMeta } from "../seo";
+import { useMeta } from "../useMeta";
 
 export default function Login() {
   const { login, register } = useAuth();
   const nav = useNavigate();
-  const { t, td } = useI18n();
+  const i18n = useI18n();
+  const { t, td } = i18n;
+  useMeta(pageMeta(i18n, "login"));
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -36,7 +40,7 @@ export default function Login() {
              onChange={(e) => setPassword(e.target.value)} required />
       {mode === "register" && (
         <p className="muted small">
-          {t("register.accept")}<Link to="/terminos">{t("legal.termsLink")}</Link>{t("register.and")}<Link to="/privacidad">{t("legal.privacyLink")}</Link>.
+          {t("register.accept")}<Link to="/terminos/">{t("legal.termsLink")}</Link>{t("register.and")}<Link to="/privacidad/">{t("legal.privacyLink")}</Link>.
         </p>
       )}
       {error && <p className="error">{td(error)}</p>}

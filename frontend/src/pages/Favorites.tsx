@@ -4,6 +4,8 @@ import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import CaseDiagram from "../CaseDiagram";
 import { useI18n } from "../i18n";
+import { pageMeta, paths } from "../seo";
+import { useMeta } from "../useMeta";
 import { PUZZLES } from "../puzzles";
 import type { AlgRef, CaseSummary, FavItem } from "../types";
 
@@ -21,7 +23,7 @@ const byOrder = (a: FavItem, b: FavItem) => {
 function Row({ c, set, alg }: { c: CaseSummary; set: string; alg: AlgRef }) {
   const { td } = useI18n();
   return (
-    <Link to={`/caso/${c.id}`} className="fav-row">
+    <Link to={paths.case(c.id)} className="fav-row">
       <CaseDiagram d={c.diagram} size={64} />
       <div>
         <strong>{td(c.name)}</strong> <span className="muted small">· {td(set)}</span>
@@ -34,6 +36,7 @@ function Row({ c, set, alg }: { c: CaseSummary; set: string; alg: AlgRef }) {
 export default function Favorites() {
   const { user } = useAuth();
   const i18n = useI18n();
+  useMeta(pageMeta(i18n, "favorites"));
   const { t, td } = i18n;
   const [favs, setFavs] = useState<FavItem[] | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);

@@ -110,10 +110,10 @@ export default function App() {
           <span>CubeFlow</span>
         </Link>
         <nav>
-          <Link to="/entrenar" className="icon-link" aria-label={t("nav.train")} title={t("nav.train")}>
+          <Link to="/entrenar/" className="icon-link" aria-label={t("nav.train")} title={t("nav.train")}>
             <TargetIcon />
           </Link>
-          <Link to="/cronometro" className="icon-link" aria-label={t("nav.timer")} title={t("nav.timer")}>
+          <Link to="/cronometro/" className="icon-link" aria-label={t("nav.timer")} title={t("nav.timer")}>
             <StopwatchIcon />
           </Link>
           {user ? (
@@ -136,6 +136,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/cubo/:id" element={<Puzzle />} />
           <Route path="/metodo/:id" element={<MethodPage />} />
+          <Route path="/metodo/:id/:set" element={<MethodPage />} />
           <Route path="/caso/:id" element={<CasePage />} />
           <Route path="/favoritos" element={<Favorites />} />
           <Route path="/cronometro" element={<Timer />} />
@@ -150,10 +151,10 @@ export default function App() {
       </main>
       <footer className="site-footer">
         <nav aria-label={t("footer.label")}>
-          <Link to="/aviso-legal">{t("footer.legal")}</Link>
-          <Link to="/terminos">{t("footer.terms")}</Link>
-          <Link to="/privacidad">{t("footer.privacy")}</Link>
-          <Link to="/contacto">{t("footer.contact")}</Link>
+          <Link to="/aviso-legal/">{t("footer.legal")}</Link>
+          <Link to="/terminos/">{t("footer.terms")}</Link>
+          <Link to="/privacidad/">{t("footer.privacy")}</Link>
+          <Link to="/contacto/">{t("footer.contact")}</Link>
         </nav>
         <span>© {new Date().getFullYear()} CubeFlow · {t("footer.rights")}</span>
       </footer>

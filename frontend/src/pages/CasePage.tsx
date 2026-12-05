@@ -4,12 +4,14 @@ import { checkOther } from "../algcheck";
 import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import CaseDiagram from "../CaseDiagram";
-import { withLive } from "../content";
+import { fixed, withLive } from "../content";
 import CubeViewer from "../CubeViewer";
 import { useI18n } from "../i18n";
+import { caseMeta, paths } from "../seo";
 import type { SimId } from "../sim";
 import StepViewer from "../StepViewer";
-import type { Alg, CaseDetail } from "../types";
+import type { Alg, CaseDetail, Method } from "../types";
+import { useMeta } from "../useMeta";
 
 const full = (a: Alg) => `${a.pre} ${a.moves} ${a.post}`.trim();
 const FIRST = 5; // algoritmos que se ven al principio; el resto, con "Mostrar más"
@@ -18,8 +20,10 @@ export default function CasePage() {
   const { id } = useParams();
   const { user } = useAuth();
   const nav = useNavigate();
-  const { t, td } = useI18n();
+  const i18n = useI18n();
+  const { t, td } = i18n;
   const [c, setC] = useState<CaseDetail | null>(null);
+  const [method, setMethod] = useState<Method | null>(null); // para enlazar a la página de su paso
   const [live, setLive] = useState(false); // ya han llegado los votos y tus datos del servidor
   const [sel, setSel] = useState<string | null>(null);
   const picked = useRef(false); // has elegido tú un algoritmo de la lista (no se cambia al llegar los votos)
@@ -38,7 +42,8 @@ export default function CasePage() {
     setError("");
     setTrial(null);
     setAddError("");
-    setLive(false);
+    // Al cambiar de caso se espera a sus votos; al confirmarse la sesión se recarga sin desactivar nada
+    if (c?.id !== id) setLive(false);
     // Primero el caso del archivo fijo y después el del servidor, con los votos y tu favorito
     return withLive<CaseDetail>(`/cases/${id}`, `/cases/${id}`, (d, fromServer) => {
       if (fromServer) setLive(true);
@@ -49,6 +54,13 @@ export default function CasePage() {
     }, setError);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user]);
+
+  const methodId = c?.set.method;
+  useEffect(() => {
+    if (methodId) fixed<Method>(`/methods/${methodId}`).then(setMethod).catch(() => setMethod(null));
+  }, [methodId]);
+
+  useMeta(c && c.id === id ? caseMeta(i18n, c) : null);
 
   useEffect(() => {
     picked.current = false;
@@ -153,10 +165,10 @@ export default function CasePage() {
   return (
     <>
       <div className="case-nav">
-        <Link to={`/metodo/${c.set.method}?tab=${c.set.id}`} className="crumb">← {td(c.set.name)}</Link>
+        <Link to={method?.id === c.set.method ? paths.set(method, c.set.id) : paths.method(c.set.method, c.set.id)} className="crumb">← {td(c.set.name)}</Link>
         <span>
-          {c.prev && <Link to={`/caso/${c.prev}`}>{t("case.prev")}</Link>}
-          {c.next && <Link to={`/caso/${c.next}`}>{t("case.next")}</Link>}
+          {c.prev && <Link to={paths.case(c.prev)}>{t("case.prev")}</Link>}
+          {c.next && <Link to={paths.case(c.next)}>{t("case.next")}</Link>}
         </span>
       </div>
       <div className="case-head">

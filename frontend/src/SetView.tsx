@@ -4,6 +4,7 @@ import { useAuth } from "./AuthContext";
 import CaseDiagram from "./CaseDiagram";
 import { withLive } from "./content";
 import { useI18n } from "./i18n";
+import { paths } from "./seo";
 import type { CaseSummary, SetInfo } from "./types";
 
 const BIG = 600; // los grupos de casos muy grandes (1LLL) se cargan por subgrupo
@@ -72,7 +73,7 @@ export default function SetView({ set, group, onGroup }: Props) {
             {list.map((c) => {
               const alg = c.favorite ?? c.top;
               return (
-                <Link key={c.id} to={`/caso/${c.id}`} className="case-card">
+                <Link key={c.id} to={paths.case(c.id)} className="case-card">
                   <CaseDiagram d={c.diagram} size={110} />
                   <div className="case-info">
                     <strong>{td(c.name)}</strong>

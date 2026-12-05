@@ -4,14 +4,18 @@ import { fixed } from "../content";
 import { useI18n } from "../i18n";
 import PuzzlePreview from "../PuzzlePreview";
 import { PUZZLES } from "../puzzles";
+import { paths, puzzleMeta } from "../seo";
 import type { Method } from "../types";
+import { useMeta } from "../useMeta";
 
 export default function Puzzle() {
   const { id } = useParams();
   const puzzle = PUZZLES.find((p) => p.id === id);
   const [methods, setMethods] = useState<Method[] | null>(null);
   const [error, setError] = useState("");
-  const { t, td } = useI18n();
+  const i18n = useI18n();
+  const { t, td } = i18n;
+  useMeta(puzzle && methods ? puzzleMeta(i18n, puzzle.id, methods) : null);
 
   useEffect(() => {
     setMethods(null);
@@ -28,7 +32,7 @@ export default function Puzzle() {
   }
 
     // Si el cubo solo tiene un método, se entra directamente en él
-  if (methods?.length === 1) return <Navigate to={`/metodo/${methods[0].id}`} replace />;
+  if (methods?.length === 1) return <Navigate to={paths.method(methods[0].id)} replace />;
   return (
     <>
       <Link to="/" className="crumb">← {t("allPuzzles")}</Link>
@@ -44,7 +48,7 @@ export default function Puzzle() {
       {methods?.length === 0 && <p className="muted">{t("puzzle.soon")}</p>}
       <div className="method-grid">
         {methods?.map((m) => (
-          <Link key={m.id} to={`/metodo/${m.id}`} className="method-card">
+          <Link key={m.id} to={paths.method(m.id)} className="method-card">
             <h2>{td(m.name)}</h2>
             <p>{td(m.description)}</p>
             <div className="method-steps">

@@ -7,6 +7,8 @@ import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import { Net } from "../CaseDiagram";
 import { useI18n } from "../i18n";
+import { pageMeta } from "../seo";
+import { useMeta } from "../useMeta";
 import { PUZZLES, type PuzzleId } from "../puzzles";
 import { scramble } from "../scramble";
 import { getSim } from "../sim";
@@ -65,7 +67,9 @@ function bestAvg(list: Solve[], n: number): number | null {
 }
 
 export default function Timer() {
-  const { t, td } = useI18n();
+  const i18n = useI18n();
+  const { t, td } = i18n;
+  useMeta(pageMeta(i18n, "timer"));
   const { user } = useAuth();
   const [puzzle, setPuzzle] = useState<PuzzleId>(() => {
     const p = localStorage.getItem("cf-timer-puzzle");

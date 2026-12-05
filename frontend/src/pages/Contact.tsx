@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { useI18n } from "../i18n";
+import { pageMeta } from "../seo";
+import { useMeta } from "../useMeta";
 import { CONTACT_ENDPOINT, SUPPORT_EMAIL } from "../site";
 
 type State = "idle" | "sending" | "sent" | "error";
@@ -9,7 +11,9 @@ type State = "idle" | "sending" | "sent" | "error";
 // Formulario de contacto: el mensaje llega por correo a SUPPORT_EMAIL (a través de FormSubmit)
 export default function Contact() {
   const { user } = useAuth();
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
+  useMeta(pageMeta(i18n, "contact"));
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [message, setMessage] = useState("");
@@ -82,7 +86,7 @@ export default function Contact() {
       <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={honey} onChange={(e) => setHoney(e.target.value)} />
       <label className="check">
         <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} required />
-        <span>{t("contact.accept")}<Link to="/privacidad">{t("legal.privacyLink")}</Link></span>
+        <span>{t("contact.accept")}<Link to="/privacidad/">{t("legal.privacyLink")}</Link></span>
       </label>
       {state === "error" && <p className="error">{t("contact.error", { email: SUPPORT_EMAIL })}</p>}
       <button type="submit" className="primary" disabled={state === "sending"}>

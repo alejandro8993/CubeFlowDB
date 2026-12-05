@@ -25,3 +25,5 @@ Disallow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://www.cubeflowdb.com/sitemap.xml

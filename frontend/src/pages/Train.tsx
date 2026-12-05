@@ -10,9 +10,11 @@ import { fixed, withLive } from "../content";
 import CubeViewer from "../CubeViewer";
 import { useI18n } from "../i18n";
 import { PUZZLES, type PuzzleId } from "../puzzles";
+import { pageMeta, paths } from "../seo";
 import type { SimId } from "../sim";
 import StepViewer from "../StepViewer";
 import type { Method } from "../types";
+import { useMeta } from "../useMeta";
 import { fmt, useFlag } from "./Timer";
 
 interface TrainCase {
@@ -50,7 +52,9 @@ function shuffle<T>(xs: T[]) {
 }
 
 export default function Train() {
-  const { t, td } = useI18n();
+  const i18n = useI18n();
+  const { t, td } = i18n;
+  useMeta(pageMeta(i18n, "train"));
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [showCase, setShowCase] = useFlag("cf-train-case", true);
@@ -439,7 +443,7 @@ export default function Train() {
             {revealed && (
               <div className="train-sol">
                 <div>
-                  <Link to={`/caso/${card.c.id}`}><strong>{td(card.c.name)}</strong></Link>
+                  <Link to={paths.case(card.c.id)}><strong>{td(card.c.name)}</strong></Link>
                   <span className="muted small"> · {td(card.c.group)}</span>
                 </div>
                 {alg ? (
@@ -476,7 +480,7 @@ export default function Train() {
                     <li key={r.key}>
                       <span className="num">{r.key + 1}-</span>
                       <span className="tm">{r.ms === null ? "—" : fmt(r.ms)}</span>
-                      <Link to={`/caso/${r.id}`}>{td(r.name)}</Link>
+                      <Link to={paths.case(r.id)}>{td(r.name)}</Link>
                     </li>
                   ))}
                 </ul>

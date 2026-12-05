@@ -1,7 +1,9 @@
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useI18n } from "../i18n";
+import { pageMeta } from "../seo";
 import { LEGAL_UPDATED, OWNER, SUPPORT_EMAIL } from "../site";
+import { useMeta } from "../useMeta";
 
 // Aviso legal, términos y condiciones y política de privacidad (texto en los dos idiomas)
 
@@ -21,7 +23,9 @@ const Mail = () => <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
 const SITE = "www.cubeflowdb.com";
 
 export function LegalNotice() {
-  const { lang } = useI18n();
+  const i18n = useI18n();
+  const { lang } = i18n;
+  useMeta(pageMeta(i18n, "legal"));
   if (lang === "en") {
     return (
       <Doc title="Legal notice">
@@ -40,7 +44,7 @@ export function LegalNotice() {
         <h3>Purpose</h3>
         <p>
           This legal notice governs access to and use of {SITE} ("CubeFlow"). By browsing the website you accept it, together with
-          the <Link to="/terminos">terms and conditions</Link> and the <Link to="/privacidad">privacy policy</Link>.
+          the <Link to="/terminos/">terms and conditions</Link> and the <Link to="/privacidad/">privacy policy</Link>.
         </p>
         <h3>Intellectual and industrial property</h3>
         <p>
@@ -78,7 +82,7 @@ export function LegalNotice() {
         <h3>Applicable law and jurisdiction</h3>
         <p>This legal notice is governed by Spanish law. Any dispute will be settled by the courts that have jurisdiction under the law; if you are a consumer, you may go to the courts of your place of residence.</p>
         <h3>Contact</h3>
-        <p>For any question, use the <Link to="/contacto">contact page</Link> or write to <Mail />.</p>
+        <p>For any question, use the <Link to="/contacto/">contact page</Link> or write to <Mail />.</p>
       </Doc>
     );
   }
@@ -99,7 +103,7 @@ export function LegalNotice() {
       <h3>Objeto</h3>
       <p>
         Este aviso legal regula el acceso y el uso de {SITE} («CubeFlow»). Navegar por la web supone aceptarlo, junto con
-        los <Link to="/terminos">términos y condiciones</Link> y la <Link to="/privacidad">política de privacidad</Link>.
+        los <Link to="/terminos/">términos y condiciones</Link> y la <Link to="/privacidad/">política de privacidad</Link>.
       </p>
       <h3>Propiedad intelectual e industrial</h3>
       <p>
@@ -137,13 +141,15 @@ export function LegalNotice() {
       <h3>Ley aplicable y jurisdicción</h3>
       <p>Este aviso legal se rige por la legislación española. Cualquier controversia se resolverá ante los juzgados y tribunales competentes según la ley; si eres consumidor, podrás acudir a los de tu domicilio.</p>
       <h3>Contacto</h3>
-      <p>Para cualquier duda, usa la <Link to="/contacto">página de contacto</Link> o escribe a <Mail />.</p>
+      <p>Para cualquier duda, usa la <Link to="/contacto/">página de contacto</Link> o escribe a <Mail />.</p>
     </Doc>
   );
 }
 
 export function Terms() {
-  const { lang } = useI18n();
+  const i18n = useI18n();
+  const { lang } = i18n;
+  useMeta(pageMeta(i18n, "terms"));
   if (lang === "en") {
     return (
       <Doc title="Terms and conditions">
@@ -168,7 +174,7 @@ export function Terms() {
         <h3>Intellectual property</h3>
         <p>
           Algorithms and puzzle notation are common knowledge of the speedcubing community, and you can use them freely to learn and practice.
-          The design, code, diagrams, texts and algorithm collection of the website are protected (all rights reserved): see the <Link to="/aviso-legal">legal notice</Link>.
+          The design, code, diagrams, texts and algorithm collection of the website are protected (all rights reserved): see the <Link to="/aviso-legal/">legal notice</Link>.
         </p>
         <h3>No warranty</h3>
         <p>
@@ -176,11 +182,11 @@ export function Terms() {
           there may be mistakes or interruptions. We are not liable for damages arising from the use of the website, except where the law does not allow it to be excluded.
         </p>
         <h3>Privacy</h3>
-        <p>How we handle your data is explained in the <Link to="/privacidad">privacy policy</Link>.</p>
+        <p>How we handle your data is explained in the <Link to="/privacidad/">privacy policy</Link>.</p>
         <h3>Changes</h3>
         <p>We may change these terms; the date above shows the latest version. If you keep using the website afterwards, you accept the changes.</p>
         <h3>Contact</h3>
-        <p>For any question, use the <Link to="/contacto">contact page</Link> or write to <Mail />.</p>
+        <p>For any question, use the <Link to="/contacto/">contact page</Link> or write to <Mail />.</p>
       </Doc>
     );
   }
@@ -207,7 +213,7 @@ export function Terms() {
       <h3>Propiedad intelectual</h3>
       <p>
         Los algoritmos y la notación de los puzzles son conocimiento común de la comunidad del speedcubing y puedes usarlos libremente para aprender y practicar.
-        El diseño, el código, los diagramas, los textos y la recopilación de algoritmos de la web están protegidos (todos los derechos reservados): consulta el <Link to="/aviso-legal">aviso legal</Link>.
+        El diseño, el código, los diagramas, los textos y la recopilación de algoritmos de la web están protegidos (todos los derechos reservados): consulta el <Link to="/aviso-legal/">aviso legal</Link>.
       </p>
       <h3>Sin garantías</h3>
       <p>
@@ -215,25 +221,27 @@ export function Terms() {
         puede haber errores o interrupciones. No respondemos de los daños derivados del uso de la web, salvo en lo que la ley no permita excluir.
       </p>
       <h3>Privacidad</h3>
-      <p>Cómo tratamos tus datos se explica en la <Link to="/privacidad">política de privacidad</Link>.</p>
+      <p>Cómo tratamos tus datos se explica en la <Link to="/privacidad/">política de privacidad</Link>.</p>
       <h3>Cambios</h3>
       <p>Podemos cambiar estos términos; la fecha de arriba indica la última versión. Si sigues usando la web después, aceptas los cambios.</p>
       <h3>Contacto</h3>
-      <p>Para cualquier duda, usa la <Link to="/contacto">página de contacto</Link> o escribe a <Mail />.</p>
+      <p>Para cualquier duda, usa la <Link to="/contacto/">página de contacto</Link> o escribe a <Mail />.</p>
     </Doc>
   );
 }
 
 export function Privacy() {
-  const { lang } = useI18n();
+  const i18n = useI18n();
+  const { lang } = i18n;
+  useMeta(pageMeta(i18n, "privacy"));
   if (lang === "en") {
     return (
       <Doc title="Privacy policy">
         <p>This policy explains what data CubeFlow handles, what for, and what rights you have.</p>
         <h3>Who is responsible</h3>
         <p>
-          The controller of your data is {OWNER.name}, owner of CubeFlow (full details in the <Link to="/aviso-legal">legal notice</Link>).
-          For anything related to your data, write to <Mail /> or use the <Link to="/contacto">contact page</Link>.
+          The controller of your data is {OWNER.name}, owner of CubeFlow (full details in the <Link to="/aviso-legal/">legal notice</Link>).
+          For anything related to your data, write to <Mail /> or use the <Link to="/contacto/">contact page</Link>.
         </p>
         <h3>What data we handle</h3>
         <ul>
@@ -285,8 +293,8 @@ export function Privacy() {
       <p>Esta política explica qué datos trata CubeFlow, para qué y qué derechos tienes.</p>
       <h3>Responsable</h3>
       <p>
-        El responsable de tus datos es {OWNER.name}, titular de CubeFlow (todos sus datos están en el <Link to="/aviso-legal">aviso legal</Link>).
-        Para cualquier cuestión sobre ellos, escribe a <Mail /> o usa la <Link to="/contacto">página de contacto</Link>.
+        El responsable de tus datos es {OWNER.name}, titular de CubeFlow (todos sus datos están en el <Link to="/aviso-legal/">aviso legal</Link>).
+        Para cualquier cuestión sobre ellos, escribe a <Mail /> o usa la <Link to="/contacto/">página de contacto</Link>.
       </p>
       <h3>Qué datos tratamos</h3>
       <ul>

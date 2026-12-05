@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { api } from "../api";
+import { fixed } from "../content";
 import { useI18n } from "../i18n";
 import SetView from "../SetView";
 import type { Method } from "../types";
@@ -15,7 +15,7 @@ export default function MethodPage() {
   useEffect(() => {
     setMethod(null);
     setError("");
-    api<Method>(`/methods/${id}`).then(setMethod).catch((e) => setError(e.message));
+    fixed<Method>(`/methods/${id}`).then(setMethod).catch((e) => setError(e.message));
   }, [id]);
 
   if (error) return <p className="error">{td(error)}</p>;

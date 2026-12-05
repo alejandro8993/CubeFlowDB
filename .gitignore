@@ -3,3 +3,5 @@ __pycache__/
 .env
 node_modules/
 dist/
+# Generado por backend/export_static.py (npm run data)
+frontend/public/data/

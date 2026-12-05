@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { api } from "../api";
+import { fixed } from "../content";
 import { useI18n } from "../i18n";
 import PuzzlePreview from "../PuzzlePreview";
 import { PUZZLES } from "../puzzles";
@@ -15,7 +15,7 @@ export default function Puzzle() {
 
   useEffect(() => {
     setMethods(null);
-    if (puzzle) api<Method[]>(`/puzzles/${puzzle.id}`).then(setMethods).catch((e) => setError(e.message));
+    if (puzzle) fixed<Method[]>(`/puzzles/${puzzle.id}`).then(setMethods).catch((e) => setError(e.message));
   }, [puzzle]);
 
   if (!puzzle) {

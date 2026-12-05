@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "./api";
 import { useAuth } from "./AuthContext";
 import CaseDiagram from "./CaseDiagram";
+import { withLive } from "./content";
 import { useI18n } from "./i18n";
 import type { CaseSummary, SetInfo } from "./types";
 
@@ -26,14 +26,20 @@ export default function SetView({ set, group, onGroup }: Props) {
   useEffect(() => {
     setCases(null);
     setError("");
-    api<{ cases: CaseSummary[] }>(`/sets/${set.id}${active ? `?group=${encodeURIComponent(active)}` : ""}`)
-      .then((r) => setCases(r.cases))
-      .catch((e) => setError(e.message));
+    // El archivo fijo trae todos los casos del paso; el servidor, solo los del subgrupo pedido
+    return withLive<{ cases: CaseSummary[] }>(
+      `/sets/${set.id}`,
+      `/sets/${set.id}${active ? `?group=${encodeURIComponent(active)}` : ""}`,
+      (r) => setCases(r.cases),
+      setError
+    );
   }, [set.id, active, user]);
 
   const shown = useMemo(
-    () => (cases ?? []).filter((c) => !q || [c.name, c.group, td(c.name), td(c.group)].join(" ").toLowerCase().includes(q.toLowerCase())),
-    [cases, q, td]
+    () => (cases ?? []).filter((c) =>
+      (!active || c.group === active) &&
+      (!q || [c.name, c.group, td(c.name), td(c.group)].join(" ").toLowerCase().includes(q.toLowerCase()))),
+    [cases, active, q, td]
   );
   const groups = useMemo(() => {
     const m = new Map<string, CaseSummary[]>();

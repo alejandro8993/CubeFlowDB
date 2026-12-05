@@ -116,6 +116,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .vote.on { background: #1e2a44; border-color: #2f5fd0; color: #9dbcff; }
 .star { font-size: 1.05rem; padding: 4px 10px; color: #8a8f98; }
 .star.on { color: #ffd400; border-color: #6b5a00; }
+.live-wait { display: flex; align-items: center; gap: 8px; }
 .del { padding: 4px 9px; color: #8a8f98; }
 .del:hover { color: #ff6b6b; }
 .alg-by { display: block; margin-top: 2px; font-family: system-ui, sans-serif; font-size: 0.75rem; color: #7d8490; }

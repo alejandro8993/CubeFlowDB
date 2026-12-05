@@ -4,9 +4,9 @@
 // por todos los casos elegidos, en orden aleatorio.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import CaseDiagram, { type Diagram } from "../CaseDiagram";
+import { fixed, withLive } from "../content";
 import CubeViewer from "../CubeViewer";
 import { useI18n } from "../i18n";
 import { PUZZLES, type PuzzleId } from "../puzzles";
@@ -94,25 +94,22 @@ export default function Train() {
     setMethods(null);
     setError("");
     let alive = true;
-    api<Method[]>(`/puzzles/${puzzle}`)
+    fixed<Method[]>(`/puzzles/${puzzle}`)
       .then((m) => alive && setMethods(m))
       .catch((e) => alive && setError(e.message));
     return () => { alive = false; };
   }, [puzzle]);
 
-  // Casos del paso (en los enormes, solo los de los grupos elegidos). Con sesión, cada caso trae tu favorito.
+  // Casos del paso: al instante, los del archivo fijo (todo el paso, con el algoritmo más usado) y, cuando
+  // responde el servidor, los suyos (en los enormes, solo los grupos elegidos) con el más votado o tu favorito.
   const fetchKey = set ? `${set.id}\n${groupKey}` : "";
   useEffect(() => {
     setData(null);
     if (!fetchKey) return;
     const [id] = fetchKey.split("\n");
     setError("");
-    let alive = true;
     const qs = groups.length ? "?" + groups.map((g) => "group=" + encodeURIComponent(g)).join("&") : "";
-    api<{ cases: TrainCase[] }>(`/train/${id}${qs}`)
-      .then((r) => alive && setData({ set: id, cases: r.cases }))
-      .catch((e) => alive && setError(e.message));
-    return () => { alive = false; };
+    return withLive<{ cases: TrainCase[] }>(`/train/${id}`, `/train/${id}${qs}`, (r) => setData({ set: id, cases: r.cases }), setError);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchKey, user]);
 

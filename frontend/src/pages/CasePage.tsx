@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { checkOther } from "../algcheck";
 import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import CaseDiagram from "../CaseDiagram";
+import { withLive } from "../content";
 import CubeViewer from "../CubeViewer";
 import { useI18n } from "../i18n";
 import type { SimId } from "../sim";
@@ -19,7 +20,9 @@ export default function CasePage() {
   const nav = useNavigate();
   const { t, td } = useI18n();
   const [c, setC] = useState<CaseDetail | null>(null);
+  const [live, setLive] = useState(false); // ya han llegado los votos y tus datos del servidor
   const [sel, setSel] = useState<string | null>(null);
+  const picked = useRef(false); // has elegido tú un algoritmo de la lista (no se cambia al llegar los votos)
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [allAlgs, setAllAlgs] = useState(false);
@@ -35,15 +38,20 @@ export default function CasePage() {
     setError("");
     setTrial(null);
     setAddError("");
-    api<CaseDetail>(`/cases/${id}`)
-      .then((d) => {
-        setC(d);
-        setSel((s) => (s && d.algs.some((a) => a.id === s) ? s : d.favorite ?? d.algs[0]?.id ?? null));
-      })
-      .catch((e) => setError(e.message));
+    setLive(false);
+    // Primero el caso del archivo fijo y después el del servidor, con los votos y tu favorito
+    return withLive<CaseDetail>(`/cases/${id}`, `/cases/${id}`, (d, fromServer) => {
+      if (fromServer) setLive(true);
+      // Al iniciar sesión se recarga: mientras llega lo del servidor se queda lo que ya se veía
+      else if (c?.id === d.id) return;
+      setC(d);
+      setSel((s) => (picked.current && s && d.algs.some((a) => a.id === s) ? s : d.favorite ?? d.algs[0]?.id ?? null));
+    }, setError);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user]);
 
   useEffect(() => {
+    picked.current = false;
     setAllAlgs(false);
     setFromSolved(false);
     setAddOpen(false);
@@ -87,7 +95,7 @@ export default function CasePage() {
     } finally { setBusy(false); }
   };
 
-  const pick = (a: Alg) => { setSel(a.id); setTrial(null); setFromSolved(false); };
+  const pick = (a: Alg) => { picked.current = true; setSel(a.id); setTrial(null); setFromSolved(false); };
 
   const openAdd = () => {
     if (needLogin()) return;
@@ -119,6 +127,7 @@ export default function CasePage() {
     try {
       const a = await api<Alg>(`/cases/${c.id}/algs`, { method: "POST", body: { moves } });
       setC((cur) => cur && { ...cur, algs: [...cur.algs, a] });
+      picked.current = true;
       setSel(a.id);
       setTrial(null);
       setFromSolved(false);
@@ -193,6 +202,12 @@ export default function CasePage() {
         <div>
           <h2>{t("case.algs")} <span className="muted">({c.algs.length})</span></h2>
           <p className="muted small">{t("case.sorted")}</p>
+          {!live && (
+            <p className="muted small live-wait" role="status">
+              <span className="spinner" aria-hidden="true" />
+              {t("case.liveLoading")}
+            </p>
+          )}
           {!user && <p className="muted small"><Link to="/login">{t("case.login")}</Link>{t("case.loginRest")}</p>}
           <ol className="alg-list">
             {visible.map((a) => (
@@ -206,14 +221,16 @@ export default function CasePage() {
                   <button
                     className={"vote" + (a.voted ? " on" : "")}
                     onClick={() => vote(a)}
-                    title={a.voted ? t("case.unvote") : t("case.vote")}
+                    disabled={!live}
+                    title={!live ? t("case.liveWait") : a.voted ? t("case.unvote") : t("case.vote")}
                   >
-                    ▲ {a.votes}
+                    ▲ {live ? a.votes : "…"}
                   </button>
                   <button
                     className={"star" + (c.favorite === a.id ? " on" : "")}
                     onClick={() => favorite(a)}
-                    title={c.favorite === a.id ? t("case.unfav") : t("case.fav")}
+                    disabled={!live}
+                    title={!live ? t("case.liveWait") : c.favorite === a.id ? t("case.unfav") : t("case.fav")}
                   >
                     {c.favorite === a.id ? "★" : "☆"}
                   </button>

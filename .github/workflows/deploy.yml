@@ -19,6 +19,8 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
+      # Contenido fijo (métodos, casos y algoritmos) como archivos estáticos: se ve sin esperar al servidor
+      - run: python3 ../backend/export_static.py public/data
       - run: npm run build
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}

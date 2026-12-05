@@ -160,6 +160,15 @@ NXN = {"2x2", "3x3", "4x4", "5x5"}
 ALG_FIELDS = {"_id": 0, "id": 1, "case_id": 1, "moves": 1, "pre": 1, "post": 1, "user_id": 1, "at": 1}
 
 
+def shown(a: dict) -> dict:
+    """Algoritmo de un usuario tal como se enseña: en los cubos NxN, con los triggers entre paréntesis
+    (los guardados antes de que se hiciera al añadirlos)."""
+    c = CASES.get(a.get("case_id"))
+    if c and SETS[c["set"]]["puzzle"] in NXN:
+        a["moves"] = cube.triggers(a["moves"])
+    return a
+
+
 class AlgIn(BaseModel):
     moves: str = Field(min_length=1, max_length=300)
 
@@ -176,7 +185,7 @@ async def user_algs(**match) -> dict[str, list[dict]]:
     """Algoritmos añadidos por los usuarios, por caso y del más antiguo al más nuevo."""
     out: dict[str, list[dict]] = {}
     async for a in db.algs.find(match, ALG_FIELDS).sort("at", 1):
-        out.setdefault(a["case_id"], []).append(a)
+        out.setdefault(a["case_id"], []).append(shown(a))
     return out
 
 
@@ -188,7 +197,7 @@ async def find_alg(alg_id: str) -> tuple[dict | None, dict | None]:
         return c, next(a for a in c["algs"] if a["id"] == alg_id)
     a = await db.algs.find_one({"id": alg_id}, ALG_FIELDS)
     if a and a["case_id"] in CASES:
-        return CASES[a["case_id"]], a
+        return CASES[a["case_id"]], shown(a)
     return None, None
 
 
@@ -297,7 +306,7 @@ async def add_alg(case_id: str, data: AlgIn, user: dict = Depends(current_user))
     extra = await db.algs.find({"case_id": case_id}, ALG_FIELDS).to_list(None)
     try:
         if puzzle in NXN:
-            moves = cube.normalize(data.moves)
+            moves = cube.triggers(cube.normalize(data.moves))
             refs = tuple(" ".join(x for x in (a["pre"], a["moves"], a["post"]) if x) for a in c["algs"])
             pre = await asyncio.to_thread(cube.find_pre, int(puzzle[0]), c["setup"], moves, c["mask"], refs)
             if pre is None:
@@ -365,7 +374,7 @@ async def set_favorite(case_id: str, data: FavoriteIn, user: dict = Depends(curr
 async def algs_by_id(ids) -> dict[str, dict]:
     """Algoritmos de los usuarios con esos ids (los de la base de datos no hace falta buscarlos)."""
     ids = [i for i in set(ids) if i not in ALG_CASE]
-    return {a["id"]: a async for a in db.algs.find({"id": {"$in": ids}}, ALG_FIELDS)} if ids else {}
+    return {a["id"]: shown(a) async for a in db.algs.find({"id": {"$in": ids}}, ALG_FIELDS)} if ids else {}
 
 
 @api.get("/favorites")

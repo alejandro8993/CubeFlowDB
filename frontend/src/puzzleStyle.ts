@@ -150,7 +150,13 @@ export function prism(
 // "cross": solo centros y aristas de abajo · "first_layer": solo centros y capa de abajo
 // "centers": solo centros · "edges": centros y aristas (reducción de 4x4 y 5x5)
 // "ll_edges": las esquinas de la última capa en gris (ordenar aristas del método principiante)
-export type Mask = "" | "f2l" | "oll" | "cross" | "first_layer" | "centers" | "edges" | "ll_edges";
+// Roux: "roux_fb" solo el primer bloque · "roux_f2b" los dos bloques · "cmll" los bloques y las esquinas
+// de arriba · "lse_eo" y "lse_ulur": todo a color (seis últimas aristas)
+// Petrus: "petrus_222" y "petrus_223" solo el bloque · "petrus_eo" las esquinas de fuera del bloque en
+// gris · "coll": de las aristas de arriba solo se ve el color de arriba
+export type Mask =
+  | "" | "f2l" | "oll" | "cross" | "first_layer" | "centers" | "edges" | "ll_edges"
+  | "roux_fb" | "roux_f2b" | "cmll" | "lse_eo" | "lse_ulur" | "petrus_222" | "petrus_223" | "petrus_eo" | "coll";
 
 function masked(mask: Mask, n: number, x: number, y: number, z: number, face: number) {
   if (!mask) return false;
@@ -163,6 +169,14 @@ function masked(mask: Mask, n: number, x: number, y: number, z: number, face: nu
   if (mask === "centers") return ext !== 1;
   if (mask === "edges") return ext === 3;
   if (mask === "ll_edges") return y === m && ext === 3;
+  const f2b = (x === 0 || x === m) && y < m;
+  if (mask === "roux_fb") return !(x === 0 && y < m);
+  if (mask === "roux_f2b") return !f2b;
+  if (mask === "cmll") return !(f2b || (y === m && ext === 3));
+  if (mask === "coll") return y === m && ext === 2 && face !== 2;
+  if (mask === "petrus_222") return !(x < m && y < m && z < m);
+  if (mask === "petrus_223") return !(x < m && y < m);
+  if (mask === "petrus_eo") return ext === 3 && !(x < m && y < m);
   return false;
 }
 

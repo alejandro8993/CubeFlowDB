@@ -113,33 +113,80 @@ ROTATIONS = [f"{a} {b}".strip() for a in ("", "x", "x2", "x'", "z", "z'") for b 
 AUF = ["", "U", "U'", "U2"]
 
 
+UD_COLORS = (2, 3)  # colores de U y D
+FB_COLORS = (4, 5)  # colores de F y B
+
+
 @lru_cache(maxsize=64)
-def _checked(n: int, mask: str) -> tuple[int, ...]:
-    """Pegatinas que tienen que quedar bien según la máscara del caso (como masked() en puzzleStyle.ts)."""
-    st, _ = stickers(n)
+def _plan(n: int, mask: str) -> tuple[tuple[int, int, int], ...]:
+    """Qué hay que comparar de cada pegatina según la máscara del caso (como masked() en puzzleStyle.ts):
+    (índice, tipo, compañera). Tipo 0: el color exacto. Tipo 1: si es la pegatina principal de su arista
+    (la de U/D, o la de F/B si no tiene ninguna; orientación de aristas de Petrus); compañera es la otra
+    pegatina de la arista. Tipo 2: si es de color U/D (seis últimas aristas de Roux).
+    Las pegatinas que no importan no aparecen."""
+    st, index = stickers(n)
     m = n - 1
+    mid = m // 2
     out = []
     for i, (p, nv) in enumerate(st):
         x, y, z = ((c + m) // 2 for c in p)
         ext = sum(1 for c in (x, y, z) if c in (0, m))  # 1 centro, 2 arista, 3 esquina
-        ok = {
-            "": True,
-            "f2l": y < m,
-            "oll": y < m or nv == NORMALS[U_FACE],
-            "cross": ext == 1 or (ext == 2 and y == 0),
-            "first_layer": ext == 1 or y == 0,
-            "centers": ext == 1,
-            "edges": ext <= 2,
-            "ll_edges": not (y == m and ext == 3),
-        }.get(mask, True)
-        if ok:
-            out.append(i)
+        f2b = x in (0, m) and y < m  # los dos bloques de Roux
+        u_corner = y == m and ext == 3
+        kind = 0
+        if mask == "petrus_eo":
+            if (x < m and y < m) or ext == 1:
+                kind = 0
+            elif ext == 3:
+                continue
+            else:
+                kind = 1
+        elif mask in ("lse_eo", "lse_ulur"):
+            ulur = mask == "lse_ulur" and y == m and ext == 2 and x in (0, m)
+            lse = (ext == 1 and x == mid) or (ext == 2 and (y == m or (y == 0 and x == mid)))
+            kind = 2 if lse and not (f2b or u_corner or ulur) else 0
+        else:
+            ok = {
+                "": True,
+                "f2l": y < m,
+                "oll": y < m or nv == NORMALS[U_FACE],
+                "cross": ext == 1 or (ext == 2 and y == 0),
+                "first_layer": ext == 1 or y == 0,
+                "centers": ext == 1,
+                "edges": ext <= 2,
+                "ll_edges": not (y == m and ext == 3),
+                "roux_fb": x == 0 and y < m,
+                "roux_f2b": f2b,
+                "cmll": f2b or u_corner,
+                "coll": not (y == m and ext == 2 and nv != NORMALS[U_FACE]),
+                "petrus_222": x < m and y < m and z < m,
+                "petrus_223": x < m and y < m,
+            }.get(mask, True)
+            if not ok:
+                continue
+        mate = -1
+        if kind == 1:
+            mate = next(j for j, (q, nq) in enumerate(st) if q == p and j != i)
+        out.append((i, kind, mate))
     return tuple(out)
 
 
+def _primary(a: int, b: int) -> bool:
+    """¿Es `a` la pegatina principal de una arista de colores a y b?"""
+    if a in UD_COLORS or b in UD_COLORS:
+        return a in UD_COLORS
+    return a in FB_COLORS
+
+
+def _signature(state, n: int, mask: str) -> tuple:
+    return tuple(
+        state[i] if kind == 0 else _primary(state[i], state[j]) if kind == 1 else state[i] in UD_COLORS
+        for i, kind, j in _plan(n, mask)
+    )
+
+
 def _good(state, n, mask) -> bool:
-    goal = solved(n)
-    return all(state[i] == goal[i] for i in _checked(n, mask))
+    return _signature(state, n, mask) == _signature(solved(n), n, mask)
 
 
 @lru_cache(maxsize=8)
@@ -168,21 +215,49 @@ def find_pre(n: int, setup: str, alg: str, mask: str, refs: tuple[str, ...] = ()
     strict: rechaza movimientos seguidos que se pueden juntar."""
     moves = check(n, alg) if strict else parse(alg, n)
     start = apply(solved(n), parse(setup, n), n)
-    idx = _checked(n, mask)
-    goals = {tuple(solved(n)[i] for i in idx)}
+    goals = {_signature(solved(n), n, mask)}
     for r in refs:
-        goals.add(tuple(apply(start, parse(r, n), n)[i] for i in idx))
+        goals.add(_signature(apply(start, parse(r, n), n), n, mask))
     for pre in AUF:
         st = apply(start, parse(pre, n) + moves, n)
         for f in _finals(n):
-            s2 = apply(st, f, n)
-            if tuple(s2[i] for i in idx) in goals:
+            if _signature(apply(st, f, n), n, mask) in goals:
                 return pre
     return None
 
 
 def normalize(alg: str) -> str:
     return " ".join(tokens(alg))
+
+
+# Triggers básicos: se escriben entre paréntesis para que el algoritmo se lea mejor
+TRIGGERS = [
+    "R U R' U'",  # sexy move
+    "U R U' R'",  # anti-sexy (el sexy move al revés)
+    "R' F R F'",  # sledgehammer
+    "F R' F' R",  # hedgeslammer (el sledgehammer al revés)
+    "L' U' L U",  # left sexy
+    "L F' L' F",  # left sledgehammer
+]
+_TRIGGER_TOKENS = [t.split() for t in TRIGGERS]
+_GROUP = re.compile(r"\([^()]*\)|[^\s()]+")
+
+
+def triggers(alg: str) -> str:
+    """Pone entre paréntesis los triggers básicos (de izquierda a derecha, sin solaparse). Los grupos que ya
+    vienen entre paréntesis se dejan como están."""
+    parts = _GROUP.findall(alg)
+    out, i = [], 0
+    while i < len(parts):
+        hit = next((t for t in _TRIGGER_TOKENS if parts[i:i + len(t)] == t), None)
+        if hit:
+            out.append("(" + " ".join(hit) + ")")
+            i += len(hit)
+        else:
+            p = parts[i]
+            out.append("(" + " ".join(p[1:-1].split()) + ")" if p.startswith("(") else p)
+            i += 1
+    return " ".join(out)
 
 
 # ---------- Otros puzzles: solo la notación ----------

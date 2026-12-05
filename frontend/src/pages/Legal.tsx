@@ -1,9 +1,9 @@
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useI18n } from "../i18n";
-import { LEGAL_UPDATED, SUPPORT_EMAIL } from "../site";
+import { LEGAL_UPDATED, OWNER, SUPPORT_EMAIL } from "../site";
 
-// Términos y condiciones y política de privacidad (texto en los dos idiomas)
+// Aviso legal, términos y condiciones y política de privacidad (texto en los dos idiomas)
 
 function Doc({ title, children }: { title: string; children: ReactNode }) {
   const { lang } = useI18n();
@@ -18,6 +18,129 @@ function Doc({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const Mail = () => <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
+const SITE = "www.cubeflowdb.com";
+
+export function LegalNotice() {
+  const { lang } = useI18n();
+  if (lang === "en") {
+    return (
+      <Doc title="Legal notice">
+        <h3>Owner of the website</h3>
+        <p>
+          In accordance with article 10 of Spanish Law 34/2002, of 11 July, on information society services and electronic commerce (LSSI-CE),
+          these are the details of the owner of this website:
+        </p>
+        <ul>
+          <li><strong>Owner:</strong> {OWNER.name}</li>
+          {OWNER.nif && <li><strong>Tax ID (NIF):</strong> {OWNER.nif}</li>}
+          {OWNER.address && <li><strong>Address:</strong> {OWNER.address.en}</li>}
+          <li><strong>Email:</strong> <Mail /></li>
+          <li><strong>Website:</strong> {SITE}, under the trade name "CubeFlow".</li>
+        </ul>
+        <h3>Purpose</h3>
+        <p>
+          This legal notice governs access to and use of {SITE} ("CubeFlow"). By browsing the website you accept it, together with
+          the <Link to="/terminos">terms and conditions</Link> and the <Link to="/privacidad">privacy policy</Link>.
+        </p>
+        <h3>Intellectual and industrial property</h3>
+        <p>
+          All rights reserved. The source code, the design and interface, the logo, the puzzle diagrams and viewers, the texts and the
+          algorithm database (its selection, arrangement and presentation) belong to the owner and are protected by Spanish and international
+          intellectual and industrial property law, including the sui generis database right.
+        </p>
+        <p>Without the owner's prior written permission, you may not reproduce, distribute, publicly communicate, transform or otherwise exploit these elements, in whole or in part. In particular, you may not:</p>
+        <ul>
+          <li>systematically copy or extract the algorithm database or substantial parts of it, by hand or with automated tools (scraping, bulk downloads, use of the API);</li>
+          <li>use the code, design or content to build similar websites, apps or services;</li>
+          <li>use the content for text and data mining or to train artificial intelligence systems. The owner expressly reserves these rights under article 4(3) of Directive (EU) 2019/790.</li>
+        </ul>
+        <p>You may browse the website, use it to learn and practice, and link to any of its pages, as long as you do not reproduce its content or suggest a relationship with CubeFlow that does not exist.</p>
+        <p>
+          Solving algorithms and puzzle notation are common knowledge of the speedcubing community: the owner does not claim them and you can use them freely.
+          What is protected is the way CubeFlow collects, organizes and presents them.
+        </p>
+        <p>
+          The source code is published on GitHub without a license to use it: being able to see it does not give permission to copy, modify or reuse it.
+          The conditions are in the LICENSE file of the repository. Third-party libraries used by the website keep their own licenses.
+        </p>
+        <p>
+          "CubeFlow" and its logo identify this website. "Rubik's Cube" and the names of other puzzles may be registered trademarks of their respective owners;
+          CubeFlow is not affiliated with or sponsored by them.
+        </p>
+        <h3>User content</h3>
+        <p>The algorithms added by users are governed by the terms and conditions. If you think any content on the website infringes your rights, write to <Mail /> and we will review it.</p>
+        <h3>Liability</h3>
+        <p>
+          The owner tries to keep the information on the website correct and the website available, but does not guarantee that there will be no errors or interruptions,
+          and is not liable for damages arising from the use of the website, except where the law does not allow it to be excluded.
+        </p>
+        <p>The website contains links to third-party sites (for example, social networks). The owner does not control those sites and is not responsible for their content.</p>
+        <h3>Applicable law and jurisdiction</h3>
+        <p>This legal notice is governed by Spanish law. Any dispute will be settled by the courts that have jurisdiction under the law; if you are a consumer, you may go to the courts of your place of residence.</p>
+        <h3>Contact</h3>
+        <p>For any question, use the <Link to="/contacto">contact page</Link> or write to <Mail />.</p>
+      </Doc>
+    );
+  }
+  return (
+    <Doc title="Aviso legal">
+      <h3>Datos del titular</h3>
+      <p>
+        En cumplimiento del artículo 10 de la Ley 34/2002, de 11 de julio, de servicios de la sociedad de la información y de comercio electrónico (LSSI-CE),
+        estos son los datos del titular de esta web:
+      </p>
+      <ul>
+        <li><strong>Titular:</strong> {OWNER.name}</li>
+        {OWNER.nif && <li><strong>NIF:</strong> {OWNER.nif}</li>}
+        {OWNER.address && <li><strong>Domicilio:</strong> {OWNER.address.es}</li>}
+        <li><strong>Correo electrónico:</strong> <Mail /></li>
+        <li><strong>Sitio web:</strong> {SITE}, con el nombre comercial «CubeFlow».</li>
+      </ul>
+      <h3>Objeto</h3>
+      <p>
+        Este aviso legal regula el acceso y el uso de {SITE} («CubeFlow»). Navegar por la web supone aceptarlo, junto con
+        los <Link to="/terminos">términos y condiciones</Link> y la <Link to="/privacidad">política de privacidad</Link>.
+      </p>
+      <h3>Propiedad intelectual e industrial</h3>
+      <p>
+        Todos los derechos reservados. El código fuente, el diseño y la interfaz, el logotipo, los diagramas y visores de los puzzles, los textos y la base de datos
+        de algoritmos (su selección, organización y presentación) son propiedad del titular y están protegidos por la legislación española e internacional de
+        propiedad intelectual e industrial, incluido el derecho sui generis sobre las bases de datos.
+      </p>
+      <p>Sin la autorización previa y por escrito del titular no está permitido reproducir, distribuir, comunicar públicamente, transformar ni explotar de ninguna otra forma, total o parcialmente, estos elementos. En particular, no está permitido:</p>
+      <ul>
+        <li>copiar o extraer de forma sistemática la base de datos de algoritmos o partes sustanciales de ella, a mano o con programas automáticos (scraping, descargas masivas, uso de la API);</li>
+        <li>usar el código, el diseño o el contenido para crear webs, aplicaciones o servicios similares;</li>
+        <li>usar el contenido para minería de textos y datos o para entrenar sistemas de inteligencia artificial. El titular se reserva expresamente estos derechos conforme al artículo 4.3 de la Directiva (UE) 2019/790.</li>
+      </ul>
+      <p>Sí puedes navegar por la web, usarla para aprender y practicar, y enlazar a cualquiera de sus páginas, siempre que no reproduzcas su contenido ni des a entender una relación con CubeFlow que no existe.</p>
+      <p>
+        Los algoritmos de resolución y la notación de los puzzles son conocimiento común de la comunidad del speedcubing: el titular no los reclama como propios y puedes usarlos libremente.
+        Lo que está protegido es la forma en que CubeFlow los recopila, organiza y presenta.
+      </p>
+      <p>
+        El código fuente se publica en GitHub sin licencia de uso: que se pueda ver no da permiso para copiarlo, modificarlo ni reutilizarlo.
+        Las condiciones están en el archivo LICENSE del repositorio. Las bibliotecas de terceros que usa la web conservan sus propias licencias.
+      </p>
+      <p>
+        «CubeFlow» y su logotipo identifican a esta web. «Rubik's Cube» y los nombres de otros puzzles pueden ser marcas registradas de sus respectivos titulares;
+        CubeFlow no está afiliada a ellos ni cuenta con su patrocinio.
+      </p>
+      <h3>Contenido de los usuarios</h3>
+      <p>Los algoritmos que añaden los usuarios se rigen por los términos y condiciones. Si crees que algún contenido de la web infringe tus derechos, escribe a <Mail /> y lo revisaremos.</p>
+      <h3>Responsabilidad</h3>
+      <p>
+        El titular procura que la información de la web sea correcta y que la web esté disponible, pero no garantiza la ausencia de errores ni de interrupciones,
+        y no responde de los daños derivados del uso de la web, salvo en lo que la ley no permita excluir.
+      </p>
+      <p>La web contiene enlaces a sitios de terceros (por ejemplo, redes sociales). El titular no controla esos sitios ni responde de su contenido.</p>
+      <h3>Ley aplicable y jurisdicción</h3>
+      <p>Este aviso legal se rige por la legislación española. Cualquier controversia se resolverá ante los juzgados y tribunales competentes según la ley; si eres consumidor, podrás acudir a los de tu domicilio.</p>
+      <h3>Contacto</h3>
+      <p>Para cualquier duda, usa la <Link to="/contacto">página de contacto</Link> o escribe a <Mail />.</p>
+    </Doc>
+  );
+}
 
 export function Terms() {
   const { lang } = useI18n();
@@ -45,7 +168,7 @@ export function Terms() {
         <h3>Intellectual property</h3>
         <p>
           Algorithms and puzzle notation are common knowledge of the speedcubing community, and you can use them freely to learn and practice.
-          The design, code, diagrams and texts of the website belong to CubeFlow.
+          The design, code, diagrams, texts and algorithm collection of the website are protected (all rights reserved): see the <Link to="/aviso-legal">legal notice</Link>.
         </p>
         <h3>No warranty</h3>
         <p>
@@ -84,7 +207,7 @@ export function Terms() {
       <h3>Propiedad intelectual</h3>
       <p>
         Los algoritmos y la notación de los puzzles son conocimiento común de la comunidad del speedcubing y puedes usarlos libremente para aprender y practicar.
-        El diseño, el código, los diagramas y los textos de la web pertenecen a CubeFlow.
+        El diseño, el código, los diagramas, los textos y la recopilación de algoritmos de la web están protegidos (todos los derechos reservados): consulta el <Link to="/aviso-legal">aviso legal</Link>.
       </p>
       <h3>Sin garantías</h3>
       <p>
@@ -108,7 +231,10 @@ export function Privacy() {
       <Doc title="Privacy policy">
         <p>This policy explains what data CubeFlow handles, what for, and what rights you have.</p>
         <h3>Who is responsible</h3>
-        <p>CubeFlow is responsible for your data. For anything related to it, write to <Mail /> or use the <Link to="/contacto">contact page</Link>.</p>
+        <p>
+          The controller of your data is {OWNER.name}, owner of CubeFlow (full details in the <Link to="/aviso-legal">legal notice</Link>).
+          For anything related to your data, write to <Mail /> or use the <Link to="/contacto">contact page</Link>.
+        </p>
         <h3>What data we handle</h3>
         <ul>
           <li><strong>Account:</strong> name, email and password. We only store a hash of the password, never the password itself.</li>
@@ -158,7 +284,10 @@ export function Privacy() {
     <Doc title="Política de privacidad">
       <p>Esta política explica qué datos trata CubeFlow, para qué y qué derechos tienes.</p>
       <h3>Responsable</h3>
-      <p>CubeFlow es el responsable de tus datos. Para cualquier cuestión sobre ellos, escribe a <Mail /> o usa la <Link to="/contacto">página de contacto</Link>.</p>
+      <p>
+        El responsable de tus datos es {OWNER.name}, titular de CubeFlow (todos sus datos están en el <Link to="/aviso-legal">aviso legal</Link>).
+        Para cualquier cuestión sobre ellos, escribe a <Mail /> o usa la <Link to="/contacto">página de contacto</Link>.
+      </p>
       <h3>Qué datos tratamos</h3>
       <ul>
         <li><strong>Cuenta:</strong> nombre, correo electrónico y contraseña. De la contraseña solo guardamos un resumen cifrado (hash), nunca la contraseña.</li>

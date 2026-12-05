@@ -7,7 +7,7 @@ import CasePage from "./pages/CasePage";
 import Contact from "./pages/Contact";
 import Favorites from "./pages/Favorites";
 import Home from "./pages/Home";
-import { Privacy, Terms } from "./pages/Legal";
+import { LegalNotice, Privacy, Terms } from "./pages/Legal";
 import Login from "./pages/Login";
 import MethodPage from "./pages/MethodPage";
 import Puzzle from "./pages/Puzzle";
@@ -141,6 +141,7 @@ export default function App() {
           <Route path="/cronometro" element={<Timer />} />
           <Route path="/entrenar" element={<Train />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/aviso-legal" element={<LegalNotice />} />
           <Route path="/terminos" element={<Terms />} />
           <Route path="/privacidad" element={<Privacy />} />
           <Route path="/contacto" element={<Contact />} />
@@ -149,11 +150,12 @@ export default function App() {
       </main>
       <footer className="site-footer">
         <nav aria-label={t("footer.label")}>
+          <Link to="/aviso-legal">{t("footer.legal")}</Link>
           <Link to="/terminos">{t("footer.terms")}</Link>
           <Link to="/privacidad">{t("footer.privacy")}</Link>
           <Link to="/contacto">{t("footer.contact")}</Link>
         </nav>
-        <span>© {new Date().getFullYear()} CubeFlow</span>
+        <span>© {new Date().getFullYear()} CubeFlow · {t("footer.rights")}</span>
       </footer>
     </>
   );

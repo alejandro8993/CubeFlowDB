@@ -1,0 +1,61 @@
+CubeFlow - https://www.cubeflowdb.com
+Copyright (c) 2026 Alejandro Camps Zapata. All rights reserved.
+
+PROPRIETARY LICENSE - THIS IS NOT OPEN SOURCE SOFTWARE
+
+This repository and the CubeFlow website, including the source code, design and
+interface, logo, puzzle diagrams and viewers, texts and the algorithm database
+(backend/algorithms.json and the files generated from it: its selection,
+arrangement and presentation), are the exclusive property of the copyright holder
+and are protected by intellectual property law, including the sui generis
+database right.
+
+The source code is publicly visible on GitHub. Under the GitHub Terms of Service,
+you may view it and fork it within GitHub. No other right or license is granted:
+without the prior written permission of the copyright holder, you may not copy,
+modify, distribute, publish, deploy, sublicense, sell or create derivative works
+from this repository or the website, in whole or in substantial part, or
+systematically extract the algorithm database.
+
+The copyright holder expressly reserves the use of this repository and the website
+for text and data mining, including training artificial intelligence systems,
+under article 4(3) of Directive (EU) 2019/790.
+
+Exceptions:
+- Solving algorithms and puzzle notation are common knowledge of the speedcubing
+  community and are not claimed by the copyright holder.
+- Third-party libraries and dependencies keep their own licenses.
+
+To request permission: support.cubeflowdb@gmail.com
+Full legal notice: https://www.cubeflowdb.com/#/aviso-legal
+
+----------------------------------------------------------------------------------
+
+LICENCIA PROPIETARIA - ESTO NO ES SOFTWARE DE CÓDIGO ABIERTO
+
+Este repositorio y la web CubeFlow, incluidos el código fuente, el diseño y la
+interfaz, el logotipo, los diagramas y visores de los puzzles, los textos y la base
+de datos de algoritmos (backend/algorithms.json y los archivos generados a partir
+de ella: su selección, organización y presentación), son propiedad exclusiva del
+titular de los derechos y están protegidos por la legislación de propiedad
+intelectual, incluido el derecho sui generis sobre las bases de datos.
+
+El código fuente se puede ver públicamente en GitHub. Según los Términos de
+Servicio de GitHub, puedes verlo y bifurcarlo (fork) dentro de GitHub. No se
+concede ningún otro derecho ni licencia: sin la autorización previa y por escrito
+del titular no está permitido copiar, modificar, distribuir, publicar, desplegar,
+sublicenciar, vender ni crear obras derivadas de este repositorio o de la web,
+total o parcialmente, ni extraer de forma sistemática la base de datos de
+algoritmos.
+
+El titular se reserva expresamente el uso de este repositorio y de la web para
+minería de textos y datos, incluido el entrenamiento de sistemas de inteligencia
+artificial, conforme al artículo 4.3 de la Directiva (UE) 2019/790.
+
+Excepciones:
+- Los algoritmos de resolución y la notación de los puzzles son conocimiento común
+  de la comunidad del speedcubing y el titular no los reclama como propios.
+- Las bibliotecas y dependencias de terceros conservan sus propias licencias.
+
+Para pedir autorización: support.cubeflowdb@gmail.com
+Aviso legal completo: https://www.cubeflowdb.com/#/aviso-legal

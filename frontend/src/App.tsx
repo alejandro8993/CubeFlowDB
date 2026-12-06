@@ -40,14 +40,7 @@ function StopwatchIcon() {
 }
 
 function Logo() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-      <rect x="1" y="1" width="12" height="12" rx="2.5" fill="#0046ad" />
-      <rect x="15" y="1" width="12" height="12" rx="2.5" fill="#ffffff" />
-      <rect x="1" y="15" width="12" height="12" rx="2.5" fill="#b71234" />
-      <rect x="15" y="15" width="12" height="12" rx="2.5" fill="#ffd500" />
-    </svg>
-  );
+  return <img src="/favicon.svg" width={28} height={28} alt="" aria-hidden="true" />;
 }
 
 // Aviso bajo el logo de la página principal mientras el servidor arranca (Render lo duerme si no hay visitas)
@@ -107,7 +100,7 @@ export default function App() {
       <header>
         <Link to="/" className="brand">
           <Logo />
-          <span>CubeFlow</span>
+          <span>CubeFlowDB</span>
         </Link>
         <nav>
           <Link to="/entrenar/" className="icon-link" aria-label={t("nav.train")} title={t("nav.train")}>
@@ -156,7 +149,7 @@ export default function App() {
           <Link to="/privacidad/">{t("footer.privacy")}</Link>
           <Link to="/contacto/">{t("footer.contact")}</Link>
         </nav>
-        <span>© {new Date().getFullYear()} CubeFlow · {t("footer.rights")}</span>
+        <span>© {new Date().getFullYear()} CubeFlowDB · {t("footer.rights")}</span>
       </footer>
     </>
   );

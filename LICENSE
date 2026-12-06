@@ -1,9 +1,9 @@
-CubeFlow - https://www.cubeflowdb.com
+CubeFlowDB - https://www.cubeflowdb.com
 Copyright (c) 2026 Alejandro Camps Zapata. All rights reserved.
 
 PROPRIETARY LICENSE - THIS IS NOT OPEN SOURCE SOFTWARE
 
-This repository and the CubeFlow website, including the source code, design and
+This repository and the CubeFlowDB website, including the source code, design and
 interface, logo, puzzle diagrams and viewers, texts and the algorithm database
 (backend/algorithms.json and the files generated from it: its selection,
 arrangement and presentation), are the exclusive property of the copyright holder
@@ -33,7 +33,7 @@ Full legal notice: https://www.cubeflowdb.com/aviso-legal/
 
 LICENCIA PROPIETARIA - ESTO NO ES SOFTWARE DE CÓDIGO ABIERTO
 
-Este repositorio y la web CubeFlow, incluidos el código fuente, el diseño y la
+Este repositorio y la web CubeFlowDB, incluidos el código fuente, el diseño y la
 interfaz, el logotipo, los diagramas y visores de los puzzles, los textos y la base
 de datos de algoritmos (backend/algorithms.json y los archivos generados a partir
 de ella: su selección, organización y presentación), son propiedad exclusiva del

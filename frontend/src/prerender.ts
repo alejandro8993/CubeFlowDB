@@ -33,7 +33,7 @@ export function buildPages(load: Load): Page[] {
   const i18n = makeI18n("en");
   const { t, td } = i18n;
   const pages: Page[] = [];
-  const home: Crumb = { name: "CubeFlow", path: "/" };
+  const home: Crumb = { name: "CubeFlowDB", path: "/" };
   const methodsOf = new Map(PUZZLES.map((p) => [p.id, load<Method[]>(`puzzles/${p.id}`)]));
 
   pages.push({
@@ -111,7 +111,7 @@ export function buildPages(load: Load): Page[] {
     const meta = pageMeta(i18n, key);
     pages.push({
       path: info.path, sitemap: info.index, noindex: !info.index, crumbs: [], ...meta,
-      body: `<h1 class="title">${esc(meta.title.replace(/ · CubeFlow$/, ""))}</h1><p class="muted">${esc(meta.description)}</p>`,
+      body: `<h1 class="title">${esc(meta.title.replace(/ · CubeFlowDB$/, ""))}</h1><p class="muted">${esc(meta.description)}</p>`,
     });
   }
   return pages;
@@ -120,14 +120,11 @@ export function buildPages(load: Load): Page[] {
 // Encabezado y pie como los de la web, para que se parezca mientras carga
 export function shell(body: string): string {
   const { t } = makeI18n("en");
-  const logo =
-    '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="2.5" fill="#0046ad"/>' +
-    '<rect x="15" y="1" width="12" height="12" rx="2.5" fill="#ffffff"/><rect x="1" y="15" width="12" height="12" rx="2.5" fill="#b71234"/>' +
-    '<rect x="15" y="15" width="12" height="12" rx="2.5" fill="#ffd500"/></svg>';
+  const logo = '<img src="/favicon.svg" width="28" height="28" alt="" aria-hidden="true">';
   const footer = (Object.entries({ legal: "footer.legal", terms: "footer.terms", privacy: "footer.privacy", contact: "footer.contact" }) as [StaticPage, Parameters<typeof t>[0]][])
     .map(([page, key]) => link(STATIC_PAGES[page].path, t(key))).join("");
   return (
-    `<header><a href="/" class="brand">${logo}<span>CubeFlow</span></a><nav>${link(STATIC_PAGES.train.path, t("nav.train"))}${link(STATIC_PAGES.timer.path, t("nav.timer"))}</nav></header>` +
-    `<main>${body}</main><footer class="site-footer"><nav>${footer}</nav><span>© CubeFlow · ${esc(t("footer.rights"))}</span></footer>`
+    `<header><a href="/" class="brand">${logo}<span>CubeFlowDB</span></a><nav>${link(STATIC_PAGES.train.path, t("nav.train"))}${link(STATIC_PAGES.timer.path, t("nav.timer"))}</nav></header>` +
+    `<main>${body}</main><footer class="site-footer"><nav>${footer}</nav><span>© CubeFlowDB · ${esc(t("footer.rights"))}</span></footer>`
   );
 }

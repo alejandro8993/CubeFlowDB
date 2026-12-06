@@ -88,7 +88,7 @@ export const STATIC_PAGES = {
 export type StaticPage = keyof typeof STATIC_PAGES;
 
 export function pageMeta({ t }: Tr, page: StaticPage): Meta {
-  const named = (key: Parameters<Tr["t"]>[0], desc: Parameters<Tr["t"]>[0]) => ({ title: `${t(key)} · CubeFlow`, description: t(desc) });
+  const named = (key: Parameters<Tr["t"]>[0], desc: Parameters<Tr["t"]>[0]) => ({ title: `${t(key)} · CubeFlowDB`, description: t(desc) });
   switch (page) {
     case "train": return { title: t("seo.train.title"), description: t("seo.train.desc") };
     case "timer": return { title: t("seo.timer.title"), description: t("seo.timer.desc") };

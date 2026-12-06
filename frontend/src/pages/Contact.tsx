@@ -41,7 +41,7 @@ export default function Contact() {
           name: name.trim(),
           email: email.trim(),
           message: message.trim(),
-          _subject: `CubeFlow · ${name.trim()}`,
+          _subject: `CubeFlowDB · ${name.trim()}`,
           _replyto: email.trim(),
           _template: "table",
           _honey: "",

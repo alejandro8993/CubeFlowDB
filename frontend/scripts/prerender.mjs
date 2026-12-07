@@ -74,7 +74,7 @@ writeFileSync(
 );
 // Service worker (app instalable y sin conexión): guarda de antemano la portada, el JS/CSS de esta versión
 // y los iconos; el nombre de la versión cambia con los archivos, así se borra la caché de la anterior
-const precache = ["/", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", ...readdirSync(join(dist, "assets")).map((f) => `/assets/${f}`)];
+const precache = ["/", "/manifest.webmanifest", "/favicon.svg", "/app-icon-192.png", ...readdirSync(join(dist, "assets")).map((f) => `/assets/${f}`)];
 const build = createHash("sha256").update(template).update(precache.join(" ")).digest("hex").slice(0, 12);
 const swPath = join(dist, "sw.js");
 let sw = readFileSync(swPath, "utf8");

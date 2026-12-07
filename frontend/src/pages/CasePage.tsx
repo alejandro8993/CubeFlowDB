@@ -83,7 +83,7 @@ export default function CasePage() {
   const hidden = c.algs.length - visible.length;
 
   const needLogin = () => {
-    if (!user) { nav("/login"); return true; }
+    if (!user) { nav("/login/"); return true; }
     return false;
   };
 
@@ -220,7 +220,7 @@ export default function CasePage() {
               {t("case.liveLoading")}
             </p>
           )}
-          {!user && <p className="muted small"><Link to="/login">{t("case.login")}</Link>{t("case.loginRest")}</p>}
+          {!user && <p className="muted small"><Link to="/login/">{t("case.login")}</Link>{t("case.loginRest")}</p>}
           <ol className="alg-list">
             {visible.map((a) => (
               <li key={a.id} className={!fromSolved && trial === null && a.id === alg?.id ? "active" : ""}>

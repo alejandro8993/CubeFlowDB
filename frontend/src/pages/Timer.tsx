@@ -354,7 +354,7 @@ export default function Timer() {
           {user ? (
             <p className="muted small">{t("timer.savedProfile")}</p>
           ) : (
-            <p className="muted small"><Link to="/login">{t("case.login")}</Link>{t("timer.loginRest")}</p>
+            <p className="muted small"><Link to="/login/">{t("case.login")}</Link>{t("timer.loginRest")}</p>
           )}
         </section>
 

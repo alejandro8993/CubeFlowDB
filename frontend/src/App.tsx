@@ -83,7 +83,7 @@ function UserMenu({ name }: { name: string }) {
       </button>
       {open && (
         <div className="menu">
-          <Link to="/favoritos" onClick={() => setOpen(false)}>★ {t("nav.favorites")}</Link>
+          <Link to="/favoritos/" onClick={() => setOpen(false)}>★ {t("nav.favorites")}</Link>
           <button onClick={() => { setOpen(false); logout(); }}>{t("nav.logout")}</button>
         </div>
       )}
@@ -112,7 +112,7 @@ export default function App() {
           {user ? (
             <UserMenu name={user.name} />
           ) : (
-            <Link to="/login">{t("nav.login")}</Link>
+            <Link to="/login/">{t("nav.login")}</Link>
           )}
           <div className="lang" role="group" aria-label={t("lang.label")}>
             {LANGS.map((l) => (

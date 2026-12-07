@@ -79,7 +79,7 @@ export default function Favorites() {
         )}
       </div>
       {pdfError && <p className="error">{pdfError}</p>}
-      {!user && <p className="muted"><Link to="/login">{t("case.login")}</Link>{t("fav.loginRest")}</p>}
+      {!user && <p className="muted"><Link to="/login/">{t("case.login")}</Link>{t("fav.loginRest")}</p>}
       {user && favs?.length === 0 && <p className="muted">{t("fav.empty")}</p>}
       {groups.map(([g, list]) => (
         <div key={g}>

@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "CubeFlowDB · Rubik's Cube Algorithms",
+  "short_name": "CubeFlowDB",
+  "description": "Over 45,000 Rubik's Cube algorithms with a 3D viewer, timer and training mode.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["education", "games", "sports"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Timer", "short_name": "Timer", "url": "/cronometro/", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Training mode", "short_name": "Train", "url": "/entrenar/", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

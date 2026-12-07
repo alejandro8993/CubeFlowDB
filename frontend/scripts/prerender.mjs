@@ -3,7 +3,8 @@
 // y contenido (src/prerender.ts). Cada una es una carpeta con su index.html (/caso/pll-5/). También
 // genera sitemap.xml y 404.html (para cualquier otra dirección: arranca la web igualmente).
 // Necesita el contenido de public/data (npm run data).
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
@@ -71,4 +72,14 @@ writeFileSync(
   join(dist, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`
 );
+// Service worker (app instalable y sin conexión): guarda de antemano la portada, el JS/CSS de esta versión
+// y los iconos; el nombre de la versión cambia con los archivos, así se borra la caché de la anterior
+const precache = ["/", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", ...readdirSync(join(dist, "assets")).map((f) => `/assets/${f}`)];
+const build = createHash("sha256").update(template).update(precache.join(" ")).digest("hex").slice(0, 12);
+const swPath = join(dist, "sw.js");
+let sw = readFileSync(swPath, "utf8");
+sw = sub(sw, /const BUILD = "__BUILD__";/, `const BUILD = ${JSON.stringify(build)};`);
+sw = sub(sw, /const PRECACHE = __PRECACHE__;/, `const PRECACHE = ${JSON.stringify(precache)};`);
+writeFileSync(swPath, sw);
+
 console.log(`${pages.length} páginas generadas, ${urls.length} en sitemap.xml`);

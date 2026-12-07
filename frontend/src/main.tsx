@@ -9,6 +9,11 @@ import "./index.css";
 // Enlaces antiguos con # (cubeflowdb.com/#/caso/pll-5): se pasan a la dirección normal
 if (location.hash.startsWith("#/")) history.replaceState(null, "", location.hash.slice(1));
 
+// App instalable y sin conexión (public/sw.js); solo en la web publicada, no en desarrollo
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>

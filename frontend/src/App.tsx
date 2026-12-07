@@ -3,6 +3,7 @@ import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import { useBackendStatus } from "./backend";
 import { LANGS, useI18n } from "./i18n";
+import InstallButton from "./InstallButton";
 import CasePage from "./pages/CasePage";
 import Contact from "./pages/Contact";
 import Favorites from "./pages/Favorites";
@@ -109,6 +110,7 @@ export default function App() {
           <Link to="/cronometro/" className="icon-link" aria-label={t("nav.timer")} title={t("nav.timer")}>
             <StopwatchIcon />
           </Link>
+          <InstallButton />
           {user ? (
             <UserMenu name={user.name} />
           ) : (

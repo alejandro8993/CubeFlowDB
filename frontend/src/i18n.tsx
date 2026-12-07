@@ -73,6 +73,8 @@ const UI = {
   "timer.preview": ["Así queda el puzzle después de hacer la mezcla.", "The puzzle after applying the scramble."],
   "nav.logout": ["Salir", "Log out"],
   "nav.login": ["Entrar", "Log in"],
+  "install.button": ["Instalar app", "Install app"],
+  "install.ios": ["Para instalarla, pulsa el botón Compartir de Safari y después «Añadir a pantalla de inicio».", "To install it, tap Safari's Share button and then “Add to Home Screen”."],
   "lang.label": ["Idioma", "Language"],
   "loading": ["Cargando…", "Loading…"],
   "backend.waking": ["Conectando con el servidor… el inicio de sesión y favoritos estarán disponibles en unos segundos", "Connecting to the server… login and favorites will be available in a few seconds"],

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
-import { useAuth } from "./AuthContext";
+import { useAuth, type User } from "./AuthContext";
 import { useBackendStatus } from "./backend";
 import { LANGS, useI18n } from "./i18n";
 import InstallButton from "./InstallButton";
@@ -40,6 +40,45 @@ function StopwatchIcon() {
   );
 }
 
+// Muñeco de "Entrar" (sin sesión iniciada)
+function PersonIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+    </svg>
+  );
+}
+
+// Foto de perfil cuadrada o, si no hay, la primera letra del nombre
+function Avatar({ name, src }: { name: string; src?: string | null }) {
+  if (src) return <img className="avatar" src={src} alt="" />;
+  return <span className="avatar" aria-hidden="true">{(Array.from(name.trim())[0] ?? "?").toUpperCase()}</span>;
+}
+
+// La foto elegida se recorta al cuadrado del centro y se reduce a 160x160 (unos 10-20 KB) antes de subirla
+const AVATAR_SIZE = 160;
+async function shrinkPhoto(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = AVATAR_SIZE;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#1f1f1f"; // Fondo para las imágenes con transparencia
+    ctx.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+    return canvas.toDataURL("image/jpeg", 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function Logo() {
   return <img src="/favicon.svg" width={28} height={28} alt="" aria-hidden="true" />;
 }
@@ -57,12 +96,26 @@ function BackendNotice() {
   );
 }
 
-// Nombre del usuario: al pulsarlo se despliega el menú con sus favoritos y la salida
-function UserMenu({ name }: { name: string }) {
-  const { logout } = useAuth();
+// Foto (o inicial) del usuario: al pulsarla se despliega el menú con su nombre, favoritos, foto y salida
+function UserMenu({ user }: { user: User }) {
+  const { logout, setAvatar } = useAuth();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+
+  const changeAvatar = async (avatar: string | null | Promise<string>) => {
+    setBusy(true);
+    try {
+      await setAvatar(await avatar);
+      setOpen(false);
+    } catch {
+      alert(t("avatar.error"));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // Se cierra al pulsar fuera o con Escape
   useEffect(() => {
@@ -79,15 +132,34 @@ function UserMenu({ name }: { name: string }) {
 
   return (
     <div className="user-menu" ref={box}>
-      <button className="user-btn" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {name} <span className="caret" aria-hidden="true">▾</span>
+      <button className="user-btn" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}
+        aria-label={`${t("nav.account")}: ${user.name}`} title={user.name}>
+        <Avatar name={user.name} src={user.avatar} />
       </button>
       {open && (
         <div className="menu">
+          <div className="menu-user">
+            <Avatar name={user.name} src={user.avatar} />
+            <div>
+              <strong>{user.name}</strong>
+              <small>{user.email}</small>
+            </div>
+          </div>
           <Link to="/favoritos/" onClick={() => setOpen(false)}>★ {t("nav.favorites")}</Link>
+          <button disabled={busy} onClick={() => file.current?.click()}>
+            {t(user.avatar ? "avatar.change" : "avatar.add")}
+          </button>
+          {user.avatar && (
+            <button disabled={busy} onClick={() => changeAvatar(null)}>{t("avatar.remove")}</button>
+          )}
           <button onClick={() => { setOpen(false); logout(); }}>{t("nav.logout")}</button>
         </div>
       )}
+      <input ref={file} type="file" accept="image/*" hidden onChange={(e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (f) changeAvatar(shrinkPhoto(f));
+      }} />
     </div>
   );
 }
@@ -112,9 +184,11 @@ export default function App() {
           </Link>
           <InstallButton />
           {user ? (
-            <UserMenu name={user.name} />
+            <UserMenu user={user} />
           ) : (
-            <Link to="/login/">{t("nav.login")}</Link>
+            <Link to="/login/" className="icon-link" aria-label={t("nav.login")} title={t("nav.login")}>
+              <PersonIcon />
+            </Link>
           )}
           <div className="lang" role="group" aria-label={t("lang.label")}>
             {LANGS.map((l) => (

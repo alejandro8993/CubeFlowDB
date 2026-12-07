@@ -77,6 +77,15 @@ class FavoriteIn(BaseModel):
     alg_id: str | None = None
 
 
+# Foto de perfil: la web la recorta y reduce (160x160) antes de subirla; se guarda en el usuario como data URL
+AVATAR_MAX = 200_000
+
+
+class AvatarIn(BaseModel):
+    avatar: str | None = Field(default=None, max_length=AVATAR_MAX,
+                               pattern=r"^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$")
+
+
 def make_token(uid: str) -> str:
     exp = datetime.now(timezone.utc) + timedelta(days=7)
     return jwt.encode({"sub": uid, "exp": exp}, SECRET, algorithm="HS256")
@@ -89,7 +98,8 @@ async def optional_user(cred: HTTPAuthorizationCredentials | None = Depends(bear
         uid = jwt.decode(cred.credentials, SECRET, algorithms=["HS256"])["sub"]
     except jwt.PyJWTError:
         return None
-    return await db.users.find_one({"id": uid}, {"_id": 0, "password_hash": 0})
+    # Sin la foto: se pide en cada petición y solo hace falta en /auth/me
+    return await db.users.find_one({"id": uid}, {"_id": 0, "password_hash": 0, "avatar": 0})
 
 
 async def current_user(user: dict | None = Depends(optional_user)):
@@ -99,7 +109,7 @@ async def current_user(user: dict | None = Depends(optional_user)):
 
 
 def public(u: dict) -> dict:
-    return {"id": u["id"], "email": u["email"], "name": u["name"]}
+    return {"id": u["id"], "email": u["email"], "name": u["name"], "avatar": u.get("avatar")}
 
 
 @api.get("/health")
@@ -139,7 +149,16 @@ async def login(data: LoginIn):
 
 @api.get("/auth/me")
 async def me(user: dict = Depends(current_user)):
-    return public(user)
+    return public(await db.users.find_one({"id": user["id"]}, {"_id": 0, "password_hash": 0}) or user)
+
+
+@api.put("/auth/avatar")
+async def set_avatar(data: AvatarIn, user: dict = Depends(current_user)):
+    if data.avatar:
+        await db.users.update_one({"id": user["id"]}, {"$set": {"avatar": data.avatar}})
+    else:
+        await db.users.update_one({"id": user["id"]}, {"$unset": {"avatar": ""}})
+    return public({**user, "avatar": data.avatar or None})
 
 
 # ---------- Algoritmos, votos y favoritos ----------

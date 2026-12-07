@@ -1,13 +1,15 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { api } from "./api";
 
-export interface User { id: string; email: string; name: string }
+export interface User { id: string; email: string; name: string; avatar?: string | null }
 interface AuthResponse { token: string; user: User }
 interface AuthCtx {
   user: User | null;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
+  /** Cambia la foto de perfil (data URL ya reducida) o la quita con null */
+  setAvatar: (avatar: string | null) => Promise<void>;
 }
 
 const Ctx = createContext<AuthCtx>(null!);
@@ -37,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem("token");
       setUser(null);
     },
+    setAvatar: async (avatar) => setUser(await api<User>("/auth/avatar", { method: "PUT", body: { avatar } })),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

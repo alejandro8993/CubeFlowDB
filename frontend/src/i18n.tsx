@@ -36,7 +36,7 @@ const UI = {
   "train.progress": ["Caso {k} de {n} en esta vuelta", "Case {k} of {n} in this round"],
   "train.reveal": ["Ver solución", "Show solution"],
   "train.next": ["Siguiente caso", "Next case"],
-  "train.hintTimer": ["Barra espaciadora (o toca el tiempo) para empezar y parar; después, otra vez para el siguiente caso.", "Space bar (or tap the time) to start and stop; then again for the next case."],
+  "train.hintTimer": ["Mantén pulsada la barra espaciadora (en el móvil, el tiempo) hasta que se ponga verde y suelta para empezar. Cualquier tecla o toque lo para; después, otra pulsación para el siguiente caso.", "Hold the space bar (on mobile, the time) until it turns green, then release to start. Any key or tap stops it; then press again for the next case."],
   "train.hintNoTimer": ["Barra espaciadora para ver la solución y otra vez para el siguiente caso.", "Space bar to show the solution and again for the next case."],
   "train.yourFav": ["Tu algoritmo favorito", "Your favorite algorithm"],
   "train.topAlg": ["El algoritmo más votado", "The most voted algorithm"],

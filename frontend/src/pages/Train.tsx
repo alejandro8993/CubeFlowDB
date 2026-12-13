@@ -23,7 +23,9 @@ interface TrainCase {
 }
 interface Card { c: TrainCase; auf: number } // auf: giro de U añadido a la mezcla (índice de AUF)
 interface Result { key: number; id: string; name: string; ms: number | null }
-type Phase = "idle" | "running" | "done";
+// hold: se mantiene pulsado (rojo); ready: ya se puede soltar para empezar (verde), como en el cronómetro
+type Phase = "idle" | "hold" | "ready" | "running" | "done";
+const HOLD_MS = 300;
 
 const BIG = 600; // como en SetView: los pasos enormes (1LLL) se piden por grupos
 const AUF = ["", "U", "U2", "U'"];
@@ -163,7 +165,10 @@ export default function Train() {
 
   // Baraja de la vuelta actual
   const [deck, setDeck] = useState<{ order: TrainCase[]; pos: number; card: Card | null }>({ order: [], pos: 0, card: null });
-  const [phase, setPhase] = useState<Phase>("idle");
+  const [phase, setPhaseState] = useState<Phase>("idle");
+  const phaseRef = useRef<Phase>("idle"); // la fase al momento, para el temporizador de "mantener pulsado"
+  const holdTimer = useRef(0);
+  const setPhase = (p: Phase) => { phaseRef.current = p; setPhaseState(p); };
   const [shown, setShown] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
   const startAt = useRef(0);
@@ -198,7 +203,7 @@ export default function Train() {
     setResults((r) => [...r, { key: r.length, id: card.c.id, name: card.c.name, ms }]);
   };
   const reveal = () => {
-    if (phase !== "idle") return;
+    if (phaseRef.current !== "idle") return;
     record(null);
     setPhase("done");
   };
@@ -208,17 +213,32 @@ export default function Train() {
     setPhase("running");
   };
   const stop = () => {
+    if (phaseRef.current !== "running") return;
     const ms = performance.now() - startAt.current;
     setShown(ms);
     record(Math.round(ms));
     setPhase("done");
   };
+  // Pulsar (espacio o el tiempo): con cronómetro, mantener pulsado hasta que se ponga verde y soltar para
+  // empezar; cualquier pulsación lo para. Después, otra pulsación pasa al siguiente caso.
   const press = () => {
-    if (phase === "running") stop();
-    else if (phase === "done") next();
-    else if (useTimer) start();
-    else reveal();
+    const ph = phaseRef.current;
+    if (ph === "running") stop();
+    else if (ph === "done") next();
+    else if (ph === "idle" && useTimer) {
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      setPhase("hold");
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = window.setTimeout(() => { if (phaseRef.current === "hold") setPhase("ready"); }, HOLD_MS);
+    } else if (ph === "idle") reveal();
   };
+  // Soltar: empieza si ya estaba en verde; si se suelta antes, no pasa nada
+  const release = () => {
+    const ph = phaseRef.current;
+    if (ph === "ready") start();
+    else if (ph === "hold") { window.clearTimeout(holdTimer.current); setPhase("idle"); }
+  };
+  useEffect(() => () => window.clearTimeout(holdTimer.current), []);
 
   // Tiempo en pantalla mientras corre
   useEffect(() => {
@@ -229,16 +249,34 @@ export default function Train() {
     return () => cancelAnimationFrame(raf);
   }, [phase]);
 
-  // Teclado: espacio para empezar / parar / ver la solución / siguiente; mientras corre, cualquier tecla para
+  // Teclado: espacio (mantener y soltar) para empezar, ver la solución o pasar al siguiente; mientras corre,
+  // cualquier tecla para
   useEffect(() => {
-    const down = (e: KeyboardEvent) => {
+    const skip = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (picking || (el && (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA"))) return;
-      if (phase === "running") { e.preventDefault(); stop(); return; }
+      return picking || (el && (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA"));
+    };
+    const down = (e: KeyboardEvent) => {
+      if (skip(e)) return;
+      if (phaseRef.current === "running") { e.preventDefault(); stop(); return; }
       if (e.code === "Space") { e.preventDefault(); if (!e.repeat) press(); }
     };
+    const up = (e: KeyboardEvent) => {
+      if (skip(e) || e.code !== "Space") return;
+      e.preventDefault();
+      release();
+    };
     window.addEventListener("keydown", down);
-    return () => window.removeEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
+  });
+  // Mientras se mantiene pulsado el tiempo, soltar el dedo en cualquier sitio cuenta (aunque se haya movido)
+  useEffect(() => {
+    if (phase !== "hold" && phase !== "ready") return;
+    const up = () => release();
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => { window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
   });
   // Mientras corre, un toque en cualquier sitio lo para
   useEffect(() => {
@@ -281,7 +319,7 @@ export default function Train() {
   };
 
   return (
-    <div className={"train" + (phase === "running" ? " busy" : "")}>
+    <div className={"train" + (phase === "running" || phase === "hold" || phase === "ready" ? " busy" : "")}>
       <div className="hide-busy">
         <h1 className="title">{t("train.title")}</h1>
         <p className="muted">{t("train.sub")}</p>
@@ -433,7 +471,7 @@ export default function Train() {
             )}
             {useTimer && (
               <div
-                className={"clock train-clock" + (phase === "running" ? " running" : "")}
+                className={"clock train-clock " + phase}
                 onPointerDown={(e) => { if (phase !== "running") { e.preventDefault(); press(); } }}
                 role="timer"
               >

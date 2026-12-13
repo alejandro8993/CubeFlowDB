@@ -344,3 +344,10 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .texts-box { margin-bottom: 16px; }
 .texts-list li { align-items: center; }
 @media (max-width: 640px) { .text-langs { grid-template-columns: 1fr; } }
+/* Mientras carga la web: el contenido para buscadores (prerender) no se ve; un indicador de carga aparece
+   solo si tarda más de un momento */
+.js .pre-hide { visibility: hidden; }
+.js .pre-main > * { display: none; }
+.js .pre-main { display: flex; align-items: center; justify-content: center; min-height: 50vh; }
+.js .pre-main::before { content: ""; width: 28px; height: 28px; border: 3px solid #333; border-top-color: #8ab4ff; border-radius: 50%; opacity: 0; animation: spin 0.8s linear infinite, pre-show 0.2s ease 0.4s forwards; }
+@keyframes pre-show { to { opacity: 1; } }

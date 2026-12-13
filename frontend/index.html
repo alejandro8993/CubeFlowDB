@@ -7,6 +7,12 @@
     <title>CubeFlowDB · Rubik&#x27;s Cube Algorithms: CFOP, OLL, PLL, Roux</title>
     <meta name="description" content="Over 45,000 Rubik&#x27;s Cube algorithms with a 3D viewer: CFOP (F2L, OLL, PLL), Roux, Petrus, ZBLL, 1LLL, 2x2 to 5x5, Pyraminx, Megaminx, Skewb and Square-1." />
     <link rel="canonical" href="https://www.cubeflowdb.com/" />
+    <!-- Mientras carga la web se oculta el contenido escrito para los buscadores (scripts/prerender.mjs) y se
+         ve un indicador de carga; si a los 10 s no ha arrancado, se vuelve a mostrar -->
+    <script>
+      document.documentElement.classList.add("js");
+      setTimeout(function () { if (document.querySelector(".pre-main")) document.documentElement.classList.remove("js"); }, 10000);
+    </script>
     <meta name="theme-color" content="#000000" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />

@@ -119,14 +119,15 @@ export function buildPages(load: Load): Page[] {
   return pages;
 }
 
-// Encabezado y pie como los de la web, para que se parezca mientras carga
+// Encabezado y pie como los de la web, para que se parezca mientras carga. Con JavaScript, el contenido, los
+// enlaces del encabezado y el pie se ocultan hasta que arranca la web (clases pre-*, index.css)
 export function shell(body: string): string {
   const { t } = makeI18n("en");
   const logo = '<img src="/favicon.svg" width="28" height="28" alt="" aria-hidden="true">';
   const footer = (Object.entries({ legal: "footer.legal", terms: "footer.terms", privacy: "footer.privacy", contact: "footer.contact" }) as [StaticPage, Parameters<typeof t>[0]][])
     .map(([page, key]) => link(STATIC_PAGES[page].path, t(key))).join("");
   return (
-    `<header><a href="/" class="brand">${logo}<span>CubeFlowDB</span></a><nav>${link(STATIC_PAGES.train.path, t("nav.train"))}${link(STATIC_PAGES.timer.path, t("nav.timer"))}</nav></header>` +
-    `<main>${body}</main><footer class="site-footer"><nav>${footer}</nav><span>© CubeFlowDB · ${esc(t("footer.rights"))}</span></footer>`
+    `<header><a href="/" class="brand">${logo}<span>CubeFlowDB</span></a><nav class="pre-hide">${link(STATIC_PAGES.train.path, t("nav.train"))}${link(STATIC_PAGES.timer.path, t("nav.timer"))}</nav></header>` +
+    `<main class="pre-main">${body}</main><footer class="site-footer pre-hide"><nav>${footer}</nav><span>© CubeFlowDB · ${esc(t("footer.rights"))}</span></footer>`
   );
 }

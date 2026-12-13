@@ -4,7 +4,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { LETTER_COLORS, prism, SIM_SPEED } from "./puzzleStyle";
-import { animate, makeScene } from "./scene3d";
+import { animate, makeScene, PREVIEW } from "./scene3d";
 import { SQ1_AXIS, SQ1_PIECES, SQ1_START, sq1Tokens, sq1Where, type Sq1 } from "./sim/square1";
 
 interface Props {
@@ -12,6 +12,7 @@ interface Props {
   toks: string[];
   pos: number;
   speed: number;
+  preview?: boolean; // vista de la mezcla del cronómetro: gira sola
 }
 
 const RAD = Math.PI / 180;
@@ -32,13 +33,13 @@ export function placement(home: { top: boolean; slot: number }, now: { top: bool
   return new THREE.Quaternion().setFromAxisAngle(Y, (b - flipped) * RAD).multiply(flip);
 }
 
-export default function Square1Viewer3D({ states, toks, pos, speed }: Props) {
+export default function Square1Viewer3D({ states, toks, pos, speed, preview = false }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const api = useRef<{ show: (s: Sq1) => void; turn: (tok: string, from: Sq1, to: Sq1, ms: number) => void } | null>(null);
   const last = useRef({ pos, states });
 
   useEffect(() => {
-    const { root, fit, dispose } = makeScene(mount.current!, 0.5, -0.6);
+    const { root, fit, dispose } = makeScene(mount.current!, 0.5, -0.6, preview ? PREVIEW : {});
     const re = 1 / Math.cos(15 * RAD), rc = Math.SQRT2;
 
     // Piezas en su sitio del puzzle resuelto

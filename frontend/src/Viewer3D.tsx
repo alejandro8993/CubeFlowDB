@@ -4,7 +4,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { DARK, facelet, FIT, LETTER_COLORS, mat, MASK, seam, SHARP, SIM_SPEED } from "./puzzleStyle";
-import { animate, makeScene } from "./scene3d";
+import { animate, makeScene, PREVIEW } from "./scene3d";
 import { sticker, type SimId } from "./sim";
 import { centroid, cross, dot, sub, unit, type V3 } from "./sim/geom";
 
@@ -14,6 +14,7 @@ interface Props {
   toks: string[];  // movimientos del algoritmo
   pos: number;     // movimientos ya hechos
   speed: number;
+  preview?: boolean; // vista de la mezcla del cronómetro: gira sola
 }
 
 interface Api { paint: (k: string) => void; turn: (tok: string, ms: number, to: string) => void }
@@ -25,7 +26,7 @@ const START: Partial<Record<SimId, [number, number]>> = {
   megaminx: [0.55, -0.63],
 };
 
-export default function Viewer3D({ puzzle, keys, toks, pos, speed }: Props) {
+export default function Viewer3D({ puzzle, keys, toks, pos, speed, preview = false }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const last = useRef({ pos, keys });
@@ -33,7 +34,7 @@ export default function Viewer3D({ puzzle, keys, toks, pos, speed }: Props) {
   useEffect(() => {
     const P = sticker(puzzle);
     const [rx, ry] = START[puzzle] ?? [0.4, -0.7];
-    const { root, fit, dispose } = makeScene(mount.current!, rx, ry);
+    const { root, fit, dispose } = makeScene(mount.current!, rx, ry, preview ? PREVIEW : {});
 
     // Cada hueco: un fondo oscuro un poco hundido y la pegatina de color encima
     const slots = P.facelets.map((f) => {

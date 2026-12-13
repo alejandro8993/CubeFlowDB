@@ -1,8 +1,13 @@
 // Escena 3D común de los visores paso a paso: cámara, luces, giro con el ratón y animaciones.
+// Con PREVIEW (vista de la mezcla del cronómetro) gira solo, como en la portada: se para mientras se
+// arrastra y vuelve a girar un poco después de soltar; y el puzzle se ve más grande.
 import * as THREE from "three";
 import { addLights } from "./puzzleStyle";
 
-export function makeScene(el: HTMLElement, rx: number, ry: number) {
+export interface SceneOpts { spin?: number; zoom?: number }
+export const PREVIEW: SceneOpts = { spin: 0.006, zoom: 1.4 };
+
+export function makeScene(el: HTMLElement, rx: number, ry: number, { spin = 0, zoom = 1 }: SceneOpts = {}) {
   const w = el.clientWidth || 300, h = el.clientHeight || 300;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -21,11 +26,14 @@ export function makeScene(el: HTMLElement, rx: number, ry: number) {
   const root = new THREE.Group(); // el puzzle
   view.add(root);
 
-  let frame = 0;
-  const loop = () => { renderer.render(scene, camera); frame = requestAnimationFrame(loop); };
+  let frame = 0, drag = false, lx = 0, ly = 0, resume = 0;
+  const loop = () => {
+    if (spin && !drag && performance.now() >= resume) view.rotation.y += spin;
+    renderer.render(scene, camera);
+    frame = requestAnimationFrame(loop);
+  };
   loop();
 
-  let drag = false, lx = 0, ly = 0;
   const down = (e: PointerEvent) => { drag = true; lx = e.clientX; ly = e.clientY; };
   const move = (e: PointerEvent) => {
     if (!drag) return;
@@ -33,7 +41,7 @@ export function makeScene(el: HTMLElement, rx: number, ry: number) {
     view.rotation.x = Math.max(-1.3, Math.min(1.3, view.rotation.x + (e.clientY - ly) * 0.01));
     lx = e.clientX; ly = e.clientY;
   };
-  const up = () => { drag = false; };
+  const up = () => { if (drag) resume = performance.now() + 2500; drag = false; };
   renderer.domElement.addEventListener("pointerdown", down);
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
@@ -41,7 +49,7 @@ export function makeScene(el: HTMLElement, rx: number, ry: number) {
   // Escala el puzzle para que quepa en el recuadro
   const fit = () => {
     const sphere = new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
-    root.scale.setScalar((1.75 * Math.min(1, w / h)) / sphere.radius);
+    root.scale.setScalar((1.75 * zoom * Math.min(1, w / h)) / sphere.radius);
   };
 
   const dispose = () => {

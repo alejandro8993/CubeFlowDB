@@ -200,6 +200,9 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .tm-actions button { padding: 1px 7px; font-size: 0.78rem; border-radius: 6px; }
 .tm-actions button.on { background: #1e2a44; border-color: #2f5fd0; color: #9dbcff; }
 .scramble-img { height: 230px; }
+.scramble-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.scramble-3d .solid { height: 230px; }
+.scramble-views .scramble-img { height: 200px; }
 /* Modo entrenamiento */
 .train.busy .hide-busy { visibility: hidden; }
 .train-pick { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }

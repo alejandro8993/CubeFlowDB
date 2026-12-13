@@ -10,6 +10,7 @@ import { useI18n } from "../i18n";
 import { pageMeta } from "../seo";
 import { useMeta } from "../useMeta";
 import { PUZZLES, type PuzzleId } from "../puzzles";
+import Scramble3D from "../Scramble3D";
 import { scramble } from "../scramble";
 import { getSim } from "../sim";
 
@@ -77,6 +78,7 @@ export default function Timer() {
   });
   const [inspection, setInspection] = useFlag("cf-timer-insp", false);
   const [showScr, setShowScr] = useFlag("cf-timer-scr", true);   // mostrar la mezcla sugerida
+  const [show3d, setShow3d] = useFlag("cf-timer-3d", true);      // y el puzzle en 3D (solo con la mezcla)
   const [showTime, setShowTime] = useFlag("cf-timer-live", true); // ver el tiempo mientras se resuelve
   const [times, setTimes] = useState<Solve[]>([]);
   const [loading, setLoading] = useState(false);
@@ -293,6 +295,12 @@ export default function Timer() {
           <input type="checkbox" checked={showScr} onChange={(e) => setShowScr(e.target.checked)} />
           {t("timer.showScr")}
         </label>
+        {showScr && (
+          <label className="check">
+            <input type="checkbox" checked={show3d} onChange={(e) => setShow3d(e.target.checked)} />
+            {t("timer.show3d")}
+          </label>
+        )}
         <label className="check">
           <input type="checkbox" checked={showTime} onChange={(e) => setShowTime(e.target.checked)} />
           {t("timer.showTime")}
@@ -361,8 +369,11 @@ export default function Timer() {
         {showScr && (
           <section>
             <h2>{t("timer.previewTitle")}</h2>
-            <div className="scramble-img">{preview && <Net view={preview.view} s={preview.s} fluid />}</div>
-            <p className="muted small">{t("timer.preview")}</p>
+            <div className="scramble-views">
+              {show3d && <div className="scramble-3d"><Scramble3D puzzle={puzzle} scramble={scr} /></div>}
+              <div className="scramble-img">{preview && <Net view={preview.view} s={preview.s} fluid />}</div>
+            </div>
+            <p className="muted small">{t(show3d ? "timer.preview3d" : "timer.preview")}</p>
           </section>
         )}
       </div>

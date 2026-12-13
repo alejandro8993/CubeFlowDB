@@ -3,7 +3,7 @@ import type { Mask } from "./puzzleStyle";
 
 export interface AlgRef { id: string; moves: string; pre: string; votes?: number }
 // added: lo añadió un usuario (mine: tú)
-export interface Alg extends AlgRef { post: string; votes: number; voted: boolean; added?: boolean; mine?: boolean }
+export interface Alg extends AlgRef { post: string; votes: number; voted: boolean; added?: boolean; mine?: boolean; official?: boolean }
 export interface SetInfo { id: string; name: string; description: string; count: number; groups: string[]; puzzle?: string }
 export interface Method { id: string; name: string; description: string; puzzle: string; sets: SetInfo[]; alone?: boolean }
 export interface CaseSummary {

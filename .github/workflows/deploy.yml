@@ -20,7 +20,10 @@ jobs:
           node-version: 20
       - run: npm ci
       # Contenido fijo (métodos, casos y algoritmos) como archivos estáticos: se ve sin esperar al servidor
+      # Con API_URL también aplica los cambios del administrador (algoritmos quitados y oficiales)
       - run: python3 ../backend/export_static.py public/data
+        env:
+          API_URL: ${{ vars.VITE_API_URL }}
       - run: npm run build
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}

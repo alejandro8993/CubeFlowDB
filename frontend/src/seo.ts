@@ -84,6 +84,7 @@ export const STATIC_PAGES = {
   contact: { path: "/contacto/", index: true },
   login: { path: "/login/", index: false },
   favorites: { path: "/favoritos/", index: false },
+  admin: { path: "/admin/", index: false },
 } as const;
 export type StaticPage = keyof typeof STATIC_PAGES;
 
@@ -98,5 +99,6 @@ export function pageMeta({ t }: Tr, page: StaticPage): Meta {
     case "contact": return named("footer.contact", "seo.contact.desc");
     case "login": return named("nav.login", "meta.description");
     case "favorites": return named("nav.favorites", "meta.description");
+    case "admin": return named("admin.title", "meta.description");
   }
 }

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { api } from "./api";
 
-export interface User { id: string; email: string; name: string; avatar?: string | null }
+export interface User { id: string; email: string; name: string; avatar?: string | null; admin?: boolean }
 interface AuthResponse { token: string; user: User }
 interface AuthCtx {
   user: User | null;
@@ -23,6 +23,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!localStorage.getItem("token")) return;
     api<User>("/auth/me").then(setUser).catch(() => localStorage.removeItem("token"));
   }, []);
+
+  // En el dispositivo del administrador no se cuentan las visitas (track.ts)
+  useEffect(() => {
+    if (user?.admin) localStorage.setItem("noTrack", "1");
+  }, [user]);
 
   const save = (r: AuthResponse) => {
     localStorage.setItem("token", r.token);

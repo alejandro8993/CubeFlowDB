@@ -1,7 +1,7 @@
 // Páginas para los buscadores: una por puzzle, método, paso y caso, más las fijas. scripts/prerender.mjs
 // las escribe en dist/ en cada despliegue con su título, descripción y contenido en inglés (el idioma con
 // el que Google ve la web). Al cargar, la web sustituye ese contenido por la aplicación.
-import { makeI18n } from "./i18n";
+import { makeI18n, setTextOverrides } from "./i18n";
 import { PUZZLES } from "./puzzles";
 import {
   caseLabel, caseMeta, homeMeta, methodMeta, pageMeta, paths, puzzleMeta, puzzleName, STATIC_PAGES,
@@ -30,6 +30,8 @@ const link = (href: string, text: string, cls = "") => `<a href="${esc(href)}"${
 const code = (a: { pre: string; moves: string }) => `<code>${a.pre ? `(${esc(a.pre)}) ` : ""}${esc(a.moves)}</code>`;
 
 export function buildPages(load: Load): Page[] {
+  // Traducciones de los textos que ha editado el administrador (si los hay)
+  try { setTextOverrides(load("texts") as Record<string, string>); } catch { /* sin texts.json */ }
   const i18n = makeI18n("en");
   const { t, td } = i18n;
   const pages: Page[] = [];

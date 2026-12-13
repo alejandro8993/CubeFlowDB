@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import { useI18n } from "../i18n";
 import { pageMeta } from "../seo";
@@ -8,7 +9,8 @@ import { CONTACT_ENDPOINT, SUPPORT_EMAIL } from "../site";
 
 type State = "idle" | "sending" | "sent" | "error";
 
-// Formulario de contacto: el mensaje llega por correo a SUPPORT_EMAIL (a través de FormSubmit)
+// Formulario de contacto: el mensaje llega por correo a SUPPORT_EMAIL (a través de FormSubmit) y se guarda
+// en el servidor para el panel de administración. Basta con que llegue por uno de los dos caminos.
 export default function Contact() {
   const { user } = useAuth();
   const i18n = useI18n();
@@ -33,7 +35,8 @@ export default function Contact() {
     e.preventDefault();
     if (honey) { setState("sent"); return; }
     setState("sending");
-    try {
+    const stored = api("/contact", { method: "POST", body: { name: name.trim(), email: email.trim(), message: message.trim() } });
+    const mailed = (async () => {
       const r = await fetch(CONTACT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -49,10 +52,13 @@ export default function Contact() {
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok || String(data.success) !== "true") throw new Error(data.message || r.statusText);
+    })();
+    const results = await Promise.allSettled([stored, mailed]);
+    if (results.some((x) => x.status === "fulfilled")) {
       setState("sent");
       setMessage("");
       setAccept(false);
-    } catch {
+    } else {
       setState("error");
     }
   };

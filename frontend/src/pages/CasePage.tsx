@@ -10,6 +10,7 @@ import { useI18n } from "../i18n";
 import { caseMeta, paths } from "../seo";
 import type { SimId } from "../sim";
 import StepViewer from "../StepViewer";
+import { TextField } from "../TextEditor";
 import type { Alg, CaseDetail, Method } from "../types";
 import { useMeta } from "../useMeta";
 
@@ -37,6 +38,12 @@ export default function CasePage() {
   const [trial, setTrial] = useState<string | null>(null);
   const [addError, setAddError] = useState("");
   const [adding, setAdding] = useState(false);
+  // Administrador: algoritmo que se está editando y textos del caso
+  const [editing, setEditing] = useState<Alg | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [editError, setEditError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [textsOpen, setTextsOpen] = useState(false);
 
   useEffect(() => {
     setError("");
@@ -68,6 +75,8 @@ export default function CasePage() {
     setFromSolved(false);
     setAddOpen(false);
     setDraft("");
+    setEditing(null);
+    setTextsOpen(false);
   }, [id]);
 
   if (error) return <p className="error">{td(error)}</p>;
@@ -150,8 +159,40 @@ export default function CasePage() {
     } finally { setAdding(false); }
   };
 
+  // El administrador puede borrar cualquiera: los de la base de datos se quitan de la web (se pueden recuperar)
+  const fromCatalog = (a: Alg) => !a.added && !a.official;
+  const openEdit = (a: Alg) => {
+    setEditing(a);
+    setEditDraft(a.moves);
+    setEditError("");
+    setAddOpen(false);
+    pick(a);
+  };
+  const closeEdit = () => { setEditing(null); setEditError(""); setTrial(null); };
+
+  const saveEdit = async () => {
+    const moves = editDraft.trim();
+    if (!editing || !moves || saving) return;
+    setEditError("");
+    if (!cube) {
+      const err = checkOther(c.set.puzzle as SimId, c.setup, moves, c.algs.filter((x) => x.id !== editing.id).map(full));
+      if (err) { setEditError(err); return; }
+    }
+    setSaving(true);
+    try {
+      const a = await api<Alg>(`/algs/${editing.id}`, { method: "PUT", body: { moves } });
+      setC((cur) => cur && { ...cur, algs: cur.algs.map((x) => (x.id === a.id ? { ...x, ...a } : x)) });
+      picked.current = true;
+      setSel(a.id);
+      setTrial(null);
+      setEditing(null);
+    } catch (e) {
+      setEditError((e as Error).message);
+    } finally { setSaving(false); }
+  };
+
   const remove = async (a: Alg) => {
-    if (busy || !window.confirm(t("case.confirmDelete"))) return;
+    if (busy || !window.confirm(t(a.mine ? "case.confirmDelete" : fromCatalog(a) ? "case.confirmRemove" : "admin.confirmDeleteAdded"))) return;
     setBusy(true);
     try {
       await api(`/algs/${a.id}`, { method: "DELETE" });
@@ -176,8 +217,20 @@ export default function CasePage() {
         <div>
           <h1 className="title">{td(c.name)}</h1>
           <p className="muted">{td(c.group)}{c.description ? ` · ${td(c.description)}` : ""}</p>
+          {user?.admin && (
+            <button className="link small" onClick={() => setTextsOpen(!textsOpen)}>✎ {t(textsOpen ? "case.textsClose" : "case.texts")}</button>
+          )}
         </div>
       </div>
+      {user?.admin && textsOpen && (
+        <div className="add-box texts-box">
+          <TextField kind="case" id={c.id} field="name" label={t("admin.fieldName")} value={c.name}
+            onSaved={(es) => setC((cur) => cur && { ...cur, name: es })} />
+          <TextField kind="case" id={c.id} field="description" label={t("admin.fieldDesc")} value={c.description} multiline
+            onSaved={(es) => setC((cur) => cur && { ...cur, description: es })} />
+          <p className="muted small">{t("admin.publishNote")}</p>
+        </div>
+      )}
 
       <div className="case-layout">
         <div>
@@ -228,6 +281,7 @@ export default function CasePage() {
                   {a.pre && <span className="auf">({a.pre}) </span>}
                   {a.moves}
                   {a.added && <small className="alg-by">{t(a.mine ? "case.byYou" : "case.byUser")}</small>}
+                  {a.official && user?.admin && <small className="alg-by">{t("admin.official")}</small>}
                 </button>
                 <div className="alg-actions">
                   <button
@@ -246,8 +300,12 @@ export default function CasePage() {
                   >
                     {c.favorite === a.id ? "★" : "☆"}
                   </button>
-                  {a.mine && (
-                    <button className="del" onClick={() => remove(a)} title={t("case.delete")} aria-label={t("case.delete")}>✕</button>
+                  {user?.admin && (
+                    <button className="del" onClick={() => openEdit(a)} disabled={!live} title={t("case.editAlg")} aria-label={t("case.editAlg")}>✎</button>
+                  )}
+                  {(a.mine || user?.admin) && (
+                    <button className="del" onClick={() => remove(a)} disabled={!live}
+                      title={t(a.mine ? "case.delete" : "case.adminDelete")} aria-label={t(a.mine ? "case.delete" : "case.adminDelete")}>✕</button>
                   )}
                 </div>
               </li>
@@ -260,6 +318,23 @@ export default function CasePage() {
             <button className="link alg-more" onClick={() => setAllAlgs(false)}>{t("case.less")}</button>
           )}
 
+          {editing && (
+            <div className="add-box">
+              <h3>{t("case.editAlg")}</h3>
+              <form className="add-alg" onSubmit={(e) => { e.preventDefault(); saveEdit(); }}>
+                <input
+                  className="alg-input" value={editDraft} maxLength={300} spellCheck={false} autoComplete="off" autoFocus
+                  aria-label={t("case.editAlg")}
+                  onChange={(e) => { setEditDraft(e.target.value); setEditError(""); }}
+                />
+                <button type="button" onClick={() => { setTrial(editDraft.trim() || null); setFromSolved(false); }} disabled={!editDraft.trim()}>{t("case.try")}</button>
+                <button type="submit" className="primary" disabled={!editDraft.trim() || saving}>{saving ? t("case.saving") : t("case.save")}</button>
+                <button type="button" className="link" onClick={closeEdit}>{t("case.cancel")}</button>
+              </form>
+              <p className="muted small">{t("case.editHint")}</p>
+              {editError && <p className="error small">{td(editError)}</p>}
+            </div>
+          )}
           {addOpen && user ? (
             <div className="add-box">
               <h3>{t("case.add")}</h3>

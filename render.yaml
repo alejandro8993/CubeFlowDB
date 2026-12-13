@@ -19,3 +19,11 @@ services:
         generateValue: true
       - key: MONGO_URL
         sync: false
+      # Emails de los administradores, separados por comas (se pone a mano en Render)
+      - key: ADMIN_EMAILS
+        sync: false
+      # Botón "Publicar cambios" del panel: token de GitHub con permiso de Actions (lectura y escritura) en el repositorio
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_REPO
+        value: alejandro8993/CubeFlowDB

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth, type User } from "./AuthContext";
 import { useBackendStatus } from "./backend";
@@ -14,6 +14,10 @@ import MethodPage from "./pages/MethodPage";
 import Puzzle from "./pages/Puzzle";
 import Timer from "./pages/Timer";
 import Train from "./pages/Train";
+import { trackPage } from "./track";
+
+// El panel de administración solo lo abre el administrador: se carga aparte
+const Admin = lazy(() => import("./pages/Admin"));
 
 // Iconos del encabezado: diana (modo entrenamiento) y cronómetro
 function TargetIcon() {
@@ -146,6 +150,7 @@ function UserMenu({ user }: { user: User }) {
             </div>
           </div>
           <Link to="/favoritos/" onClick={() => setOpen(false)}>★ {t("nav.favorites")}</Link>
+          {user.admin && <Link to="/admin/" onClick={() => setOpen(false)}>⚙ {t("nav.admin")}</Link>}
           <button disabled={busy} onClick={() => file.current?.click()}>
             {t(user.avatar ? "avatar.change" : "avatar.add")}
           </button>
@@ -167,7 +172,9 @@ function UserMenu({ user }: { user: User }) {
 export default function App() {
   const { user } = useAuth();
   const { t, lang, setLang } = useI18n();
-  const onHome = useLocation().pathname === "/";
+  const { pathname } = useLocation();
+  const onHome = pathname === "/";
+  useEffect(() => trackPage(pathname), [pathname]);
   return (
     <>
       <header>
@@ -215,6 +222,7 @@ export default function App() {
           <Route path="/terminos" element={<Terms />} />
           <Route path="/privacidad" element={<Privacy />} />
           <Route path="/contacto" element={<Contact />} />
+          <Route path="/admin" element={<Suspense fallback={<p className="muted">{t("loading")}</p>}><Admin /></Suspense>} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

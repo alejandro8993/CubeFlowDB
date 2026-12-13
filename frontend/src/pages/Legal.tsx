@@ -252,6 +252,7 @@ export function Privacy() {
             <strong>In your browser (local storage):</strong> your session, the language and your preferences (for example the cases chosen in training mode or the timer options).
             We do not use tracking cookies, advertising or analytics tools.
           </li>
+          <li><strong>Visits:</strong> we count how many times each page is viewed per day, anonymously: only the page address, with no cookies, no IP address and nothing that could tell who visits it.</li>
         </ul>
         <h3>What we use it for</h3>
         <ul>
@@ -265,7 +266,7 @@ export function Privacy() {
         <ul>
           <li>GitHub Pages (GitHub, Inc.): hosts the website.</li>
           <li>Render (Render Services, Inc.): runs the server.</li>
-          <li>MongoDB Atlas (MongoDB, Inc.): the database where accounts and what you save with them are stored.</li>
+          <li>MongoDB Atlas (MongoDB, Inc.): the database where accounts, what you save with them and the contact form messages are stored.</li>
           <li>FormSubmit: forwards the messages of the contact form to our email.</li>
           <li>Gmail (Google): where we receive and answer those messages.</li>
         </ul>
@@ -305,6 +306,7 @@ export function Privacy() {
           <strong>En tu navegador (almacenamiento local):</strong> la sesión iniciada, el idioma y tus preferencias (por ejemplo, los casos elegidos en el modo entrenamiento o las opciones del cronómetro).
           No usamos cookies de seguimiento, publicidad ni herramientas de analítica.
         </li>
+        <li><strong>Visitas:</strong> contamos cuántas veces se ve cada página al día, de forma anónima: solo la dirección de la página, sin cookies, sin tu IP y sin nada que permita saber quién la visita.</li>
       </ul>
       <h3>Para qué los usamos</h3>
       <ul>
@@ -318,7 +320,7 @@ export function Privacy() {
       <ul>
         <li>GitHub Pages (GitHub, Inc.): aloja la web.</li>
         <li>Render (Render Services, Inc.): ejecuta el servidor.</li>
-        <li>MongoDB Atlas (MongoDB, Inc.): la base de datos donde se guardan las cuentas y lo que guardas con ellas.</li>
+        <li>MongoDB Atlas (MongoDB, Inc.): la base de datos donde se guardan las cuentas, lo que guardas con ellas y los mensajes del formulario de contacto.</li>
         <li>FormSubmit: reenvía a nuestro correo los mensajes del formulario de contacto.</li>
         <li>Gmail (Google): donde recibimos y respondemos esos mensajes.</li>
       </ul>

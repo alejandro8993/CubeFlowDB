@@ -2,6 +2,7 @@
 // - t(clave): textos de la interfaz.
 // - td(texto): traduce los textos que vienen de la base de datos (escritos en español).
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { api } from "./api";
 
 export type Lang = "es" | "en";
 export const LANGS: Lang[] = ["es", "en"];
@@ -74,6 +75,100 @@ const UI = {
   "nav.logout": ["Salir", "Log out"],
   "nav.login": ["Entrar", "Log in"],
   "nav.account": ["Mi cuenta", "My account"],
+  "nav.admin": ["Panel de administración", "Admin panel"],
+  "case.adminDelete": ["Quitar de la web (administrador)", "Remove from the site (admin)"],
+  "case.confirmRemove": ["¿Quitar este algoritmo de la web? Podrás recuperarlo, con sus votos, desde el panel de administración.", "Remove this algorithm from the site? You can restore it, with its votes, from the admin panel."],
+  "admin.title": ["Administración", "Administration"],
+  "admin.tabActivity": ["Actividad", "Activity"],
+  "admin.tabAlgs": ["Algoritmos", "Algorithms"],
+  "admin.tabUsers": ["Usuarios", "Users"],
+  "admin.period": ["Periodo", "Period"],
+  "admin.lastDays": ["Últimos {n} días", "Last {n} days"],
+  "admin.visits": ["Visitas", "Visits"],
+  "admin.views": ["Páginas vistas", "Page views"],
+  "admin.appVisits": ["Desde la app", "From the app"],
+  "admin.newUsers": ["Usuarios nuevos", "New users"],
+  "admin.newAlgs": ["Algoritmos añadidos", "Algorithms added"],
+  "admin.votes": ["Votos", "Votes"],
+  "admin.solves": ["Tiempos", "Solves"],
+  "admin.favorites": ["Favoritos", "Favorites"],
+  "admin.allTime": ["Desde el principio", "All time"],
+  "admin.users": ["Usuarios", "Users"],
+  "admin.userAlgs": ["Algoritmos de usuarios", "User algorithms"],
+  "admin.officialAlgs": ["Algoritmos oficiales", "Official algorithms"],
+  "admin.removedAlgs": ["Algoritmos quitados", "Removed algorithms"],
+  "admin.chartTitle": ["Visitas por día", "Visits per day"],
+  "admin.chartNote": ["Las visitas se cuentan desde que se publicó el panel, de forma anónima. No cuentan las tuyas.", "Visits are counted anonymously since the panel was published. Yours are not counted."],
+  "admin.tableToggle": ["Ver los datos de cada día", "See each day's data"],
+  "admin.day": ["Día", "Day"],
+  "admin.topPages": ["Páginas más vistas", "Most viewed pages"],
+  "admin.recentUsers": ["Últimos registros", "Latest sign-ups"],
+  "admin.recentAlgs": ["Últimos algoritmos añadidos", "Latest algorithms added"],
+  "admin.none": ["Nada todavía.", "Nothing yet."],
+  "admin.added": ["Añadidos", "Added"],
+  "admin.removed": ["Quitados de la web", "Removed from the site"],
+  "admin.algsHint": ["Para añadir un algoritmo oficial o quitar uno de la base de datos, abre la página de su caso: como administrador puedes borrar cualquier algoritmo (✕) y los que añades se muestran como oficiales.", "To add an official algorithm or remove one from the database, open its case page: as an administrator you can delete any algorithm (✕) and the ones you add are shown as official."],
+  "admin.removedHint": ["Siguen guardados con sus votos y favoritos: al recuperarlos vuelven a aparecer como antes.", "They are kept with their votes and favorites: restoring one brings it back as it was."],
+  "admin.publishNote": ["Para que lleguen a toda la web publicada (también a las páginas para buscadores), pulsa «Publicar cambios».", "To bring them to the whole published site (including the pages for search engines), press “Publish changes”."],
+  "admin.official": ["oficial", "official"],
+  "admin.by": ["por {name}", "by {name}"],
+  "admin.delete": ["Borrar", "Delete"],
+  "admin.restore": ["Recuperar", "Restore"],
+  "admin.confirmDeleteAdded": ["¿Borrar este algoritmo? Se borra del todo, con sus votos.", "Delete this algorithm? It is deleted for good, with its votes."],
+  "admin.more": ["Cargar más", "Load more"],
+  "admin.name": ["Nombre", "Name"],
+  "admin.email": ["Email", "Email"],
+  "admin.registered": ["Registro", "Signed up"],
+  "admin.algs": ["Algs.", "Algs"],
+  "admin.favs": ["Favs.", "Favs"],
+  "admin.you": ["admin", "admin"],
+  "admin.count": ["{n} en total", "{n} in total"],
+  "admin.forbidden": ["Esta página es solo para administradores.", "This page is for administrators only."],
+  "admin.error": ["No se pudieron cargar los datos. Comprueba la conexión y vuelve a intentarlo.", "Could not load the data. Check your connection and try again."],
+  "case.editAlg": ["Editar algoritmo (administrador)", "Edit algorithm (admin)"],
+  "case.editHint": ["Se comprueba que resuelve el caso, como al añadirlo. Se quedan sus votos y favoritos.", "It is checked that it solves the case, as when adding one. Its votes and favorites are kept."],
+  "case.save": ["Guardar", "Save"],
+  "case.saving": ["Guardando…", "Saving…"],
+  "case.texts": ["Editar textos", "Edit texts"],
+  "case.textsClose": ["Cerrar textos", "Close texts"],
+  "admin.tabMessages": ["Mensajes", "Messages"],
+  "admin.tabTexts": ["Textos", "Texts"],
+  "admin.edited": ["Editados", "Edited"],
+  "admin.editedHint": ["Algoritmos de la base de datos que has editado. Al deshacer la edición vuelven a ser como eran.", "Database algorithms you have edited. Undoing the edit brings back the original."],
+  "admin.originalWas": ["Antes:", "Before:"],
+  "admin.revert": ["Deshacer", "Undo"],
+  "admin.confirmRevert": ["¿Volver a dejar este algoritmo como estaba?", "Put this algorithm back as it was?"],
+  "admin.confirmRevertText": ["¿Volver a dejar este texto como estaba?", "Put this text back as it was?"],
+  "admin.usersHint": ["Bloquear: no puede iniciar sesión y sus algoritmos dejan de verse. Borrar: se borra la cuenta con todo lo suyo.", "Block: they cannot log in and their algorithms are hidden. Delete: the account is deleted with everything in it."],
+  "admin.bannedTag": ["bloqueado", "blocked"],
+  "admin.ban": ["Bloquear", "Block"],
+  "admin.unban": ["Desbloquear", "Unblock"],
+  "admin.confirmBan": ["¿Bloquear a {name}? No podrá iniciar sesión y sus algoritmos dejarán de verse. Podrás desbloquearlo.", "Block {name}? They will not be able to log in and their algorithms will be hidden. You can unblock them."],
+  "admin.confirmDeleteUser": ["¿Borrar la cuenta de {name}? Se borran también sus algoritmos, votos, favoritos y tiempos. No se puede deshacer.", "Delete {name}'s account? Their algorithms, votes, favorites and times are deleted too. This cannot be undone."],
+  "admin.publish": ["Publicar cambios", "Publish changes"],
+  "admin.pubPending": ["Hay cambios sin publicar", "There are unpublished changes"],
+  "admin.pubUpToDate": ["La web publicada está al día", "The published site is up to date"],
+  "admin.pubRunning": ["publicando… (2-3 minutos)", "publishing… (2-3 minutes)"],
+  "admin.pubRunningBtn": ["Publicando…", "Publishing…"],
+  "admin.pubLastOk": ["última publicación: {date} ✓", "last publish: {date} ✓"],
+  "admin.pubLastFail": ["la última publicación ({date}) falló", "the last publish ({date}) failed"],
+  "admin.pubNoToken": ["Para publicar desde aquí falta poner GITHUB_TOKEN en el servidor (Render).", "To publish from here, GITHUB_TOKEN must be set on the server (Render)."],
+  "admin.messagesHint": ["Los mensajes del formulario de contacto (también llegan a tu correo). Bórralos cuando los hayas atendido.", "Messages from the contact form (they also reach your email). Delete them once dealt with."],
+  "admin.noMessages": ["No hay mensajes.", "No messages."],
+  "admin.unread": ["Sin leer", "Unread"],
+  "admin.reply": ["Responder", "Reply"],
+  "admin.markRead": ["Marcar como leído", "Mark as read"],
+  "admin.markUnread": ["Marcar como no leído", "Mark as unread"],
+  "admin.confirmDeleteMsg": ["¿Borrar este mensaje?", "Delete this message?"],
+  "admin.textsHint": ["Nombre y descripción de los métodos y sus pasos, en español y en inglés. Los de cada caso se editan en su página (✎ Editar textos).", "Name and description of the methods and their steps, in Spanish and English. Each case's are edited on its page (✎ Edit texts)."],
+  "admin.puzzle": ["Puzzle", "Puzzle"],
+  "admin.method": ["Método", "Method"],
+  "admin.step": ["Paso", "Step"],
+  "admin.case": ["Caso", "Case"],
+  "admin.fieldName": ["Nombre", "Name"],
+  "admin.fieldDesc": ["Descripción", "Description"],
+  "admin.editedTexts": ["Textos editados", "Edited texts"],
+  "admin.open": ["abrir", "open"],
   "avatar.change": ["Cambiar foto de perfil", "Change profile photo"],
   "avatar.add": ["Poner foto de perfil", "Add profile photo"],
   "avatar.remove": ["Quitar foto", "Remove photo"],
@@ -641,6 +736,16 @@ const DATA_EN: Record<string, string> = {
   "Solo puedes borrar los algoritmos que has añadido tú": "You can only delete the algorithms you added",
   "Hay demasiados casos: elige menos grupos": "Too many cases: choose fewer groups",
   "Corte imposible en esta posición": "That slice is not possible in this position",
+  "Tu cuenta está bloqueada": "Your account is blocked",
+  "Solo para administradores": "Administrators only",
+  "Usuario no encontrado": "User not found",
+  "No se puede moderar a un administrador": "An administrator cannot be moderated",
+  "Texto no encontrado": "Text not found",
+  "El nombre es demasiado largo": "The name is too long",
+  "Falta configurar GITHUB_TOKEN en el servidor": "GITHUB_TOKEN is not set on the server",
+  "No se pudo conectar con GitHub": "Could not connect to GitHub",
+  "Recupera el algoritmo antes de editarlo": "Restore the algorithm before editing it",
+  "Ese algoritmo se quitó de la web: recupéralo desde el panel de administración": "That algorithm was removed from the site: restore it from the admin panel",
 };
 
 // Textos con partes variables
@@ -650,11 +755,38 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray, tr: (s: string) => string) => str
     (m) => `Solved with the parity algorithm plus a 3x3 ${m[1]} (with whatever layer turn is needed in between).`],
   [/^Paridad \+ (.+)$/, (m) => `Parity + ${m[1]}`],
   [/^Movimiento no válido: (.*)$/, (m) => `Invalid move: ${m[1]}`],
+  [/^GitHub no aceptó la publicación \((\d+)\)$/, (m) => `GitHub did not accept the publish (${m[1]})`],
   [/^El algoritmo es demasiado largo \(máximo (\d+) movimientos\)$/, (m) => `The algorithm is too long (up to ${m[1]} moves)`],
   [/^(.+) (\d+)$/, (m, tr) => `${tr(m[1])} ${m[2]}`], // "Orientadas 2" → "Oriented 2"
 ];
 
+// Textos que el administrador ha editado, con su traducción (data/texts.json y después el servidor)
+let OVERRIDES: Record<string, string> = {};
+const textListeners = new Set<() => void>();
+
+export function setTextOverrides(map: Record<string, string>) {
+  OVERRIDES = map ?? {};
+  textListeners.forEach((f) => f());
+}
+
+/** Carga las traducciones de los textos editados: primero las publicadas y después las del servidor. */
+export async function loadTexts() {
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}data/texts.json`);
+    if (r.ok) setTextOverrides(await r.json());
+  } catch { /* sin archivo: se queda el diccionario */ }
+  try {
+    setTextOverrides(await api<Record<string, string>>("/texts"));
+  } catch { /* servidor sin responder */ }
+}
+
+/** Vuelve a pedir al servidor las traducciones (después de editar un texto). */
+export async function refreshTexts() {
+  try { setTextOverrides(await api<Record<string, string>>("/texts")); } catch { /* sin servidor */ }
+}
+
 function toEnglish(s: string): string {
+  if (s in OVERRIDES) return OVERRIDES[s];
   if (s in DATA_EN) return DATA_EN[s];
   for (const [re, fn] of PATTERNS) {
     const m = s.match(re);
@@ -692,12 +824,21 @@ export const useI18n = () => useContext(Ctx);
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initial);
+  const [texts, setTexts] = useState(0); // cambia al llegar las traducciones de los textos editados
+
+  useEffect(() => {
+    const changed = () => setTexts((n) => n + 1);
+    textListeners.add(changed);
+    loadTexts();
+    return () => { textListeners.delete(changed); };
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
     localStorage.setItem("lang", lang);
   }, [lang]);
 
-  const value = useMemo(() => makeI18n(lang, setLangState), [lang]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const value = useMemo(() => makeI18n(lang, setLangState), [lang, texts]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

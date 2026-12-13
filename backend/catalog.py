@@ -18,6 +18,51 @@ _SET_POS = {s: (mi, si) for mi, m in enumerate(METHODS) for si, s in enumerate(m
 CASE_ORDER = {c["id"]: (*_SET_POS.get(c["set"], (99, 99)), i) for i, c in enumerate(DATA["cases"])}
 PUZZLE_IDS = {"2x2", "3x3", "4x4", "5x5", "pyraminx", "megaminx", "skewb", "square-1"}
 BIG_SET = 600  # los grupos de casos más grandes (1LLL) se piden al servidor por subgrupos
+# Cambios del administrador sobre la base de datos (se pueden deshacer desde el panel). Los rellena el
+# servidor al arrancar (colecciones removed_algs, alg_edits y text_edits) y export_static.py al publicar.
+HIDDEN: set[str] = set()          # algoritmos quitados de la web
+EDITS: dict[str, dict] = {}       # algoritmos editados: id → {"moves", "pre", "post"}
+
+
+def catalog_algs(case: dict, include_hidden: bool = False) -> list[dict]:
+    """Algoritmos de la base de datos de un caso tal como se enseñan: editados y sin los quitados."""
+    if not HIDDEN and not EDITS:
+        return case["algs"]
+    return [{**a, **EDITS[a["id"]]} if a["id"] in EDITS else a
+            for a in case["algs"] if include_hidden or a["id"] not in HIDDEN]
+
+
+# Textos editables (nombre y descripción de métodos, pasos y casos). Se cambian en los propios datos, así
+# todo lo que los enseña los ve cambiados; se guarda el original para poder deshacerlo.
+TEXT_KINDS = ("method", "set", "case")
+TEXT_FIELDS = ("name", "description")
+_ORIGINAL: dict[tuple[str, str, str], str] = {}
+
+
+def text_target(kind: str, item_id: str) -> dict | None:
+    if kind == "method":
+        return next((m for m in METHODS if m["id"] == item_id), None)
+    return (SETS if kind == "set" else CASES if kind == "case" else {}).get(item_id)
+
+
+def set_text(kind: str, item_id: str, field: str, value: str) -> bool:
+    obj = text_target(kind, item_id)
+    if obj is None or field not in TEXT_FIELDS:
+        return False
+    _ORIGINAL.setdefault((kind, item_id, field), obj.get(field, ""))
+    obj[field] = value
+    return True
+
+
+def reset_text(kind: str, item_id: str, field: str) -> None:
+    obj = text_target(kind, item_id)
+    if obj is not None and (kind, item_id, field) in _ORIGINAL:
+        obj[field] = _ORIGINAL.pop((kind, item_id, field))
+
+
+def original_text(kind: str, item_id: str, field: str) -> str:
+    obj = text_target(kind, item_id) or {}
+    return _ORIGINAL.get((kind, item_id, field), obj.get(field, ""))
 
 
 # Cada caso tiene los algoritmos de la base de datos (de más a menos usado) y los que añaden los
@@ -25,7 +70,9 @@ BIG_SET = 600  # los grupos de casos más grandes (1LLL) se piden al servidor po
 # y después los de los usuarios, del más antiguo al más nuevo.
 def public_alg(a: dict, user: dict | None = None) -> dict:
     out = {"id": a["id"], "moves": a["moves"], "pre": a["pre"], "post": a["post"]}
-    if "user_id" in a:  # añadido por un usuario (no se dice quién; solo si es tuyo)
+    if a.get("official"):  # añadido por el administrador: se enseña como uno más de la base de datos
+        out["official"] = True
+    elif "user_id" in a:  # añadido por un usuario (no se dice quién; solo si es tuyo)
         out["added"] = True
         out["mine"] = bool(user and a["user_id"] == user["id"])
     return out
@@ -33,7 +80,7 @@ def public_alg(a: dict, user: dict | None = None) -> dict:
 
 def ranked(case: dict, counts: dict[str, int], extra=()) -> list[dict]:
     """Algoritmos ordenados por votos; a igualdad, por su posición (base de datos y después usuarios)."""
-    algs = [dict(a, votes=counts.get(a["id"], 0), rank=i) for i, a in enumerate([*case["algs"], *extra])]
+    algs = [dict(a, votes=counts.get(a["id"], 0), rank=i) for i, a in enumerate([*catalog_algs(case), *extra])]
     return sorted(algs, key=lambda a: (-a["votes"], a["rank"]))
 
 

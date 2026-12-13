@@ -295,12 +295,6 @@ export default function Timer() {
           <input type="checkbox" checked={showScr} onChange={(e) => setShowScr(e.target.checked)} />
           {t("timer.showScr")}
         </label>
-        {showScr && (
-          <label className="check">
-            <input type="checkbox" checked={show3d} onChange={(e) => setShow3d(e.target.checked)} />
-            {t("timer.show3d")}
-          </label>
-        )}
         <label className="check">
           <input type="checkbox" checked={showTime} onChange={(e) => setShowTime(e.target.checked)} />
           {t("timer.showTime")}
@@ -368,7 +362,18 @@ export default function Timer() {
 
         {showScr && (
           <section>
-            <h2>{t("timer.previewTitle")}</h2>
+            <div className="preview-head">
+              <h2>{t("timer.previewTitle")}</h2>
+              <button
+                className={"switch" + (show3d ? " on" : "")}
+                role="switch"
+                aria-checked={show3d}
+                title={t("timer.show3d")}
+                onClick={(e) => { setShow3d(!show3d); e.currentTarget.blur(); }}
+              >
+                3D <span className="switch-track"><span className="switch-knob" /></span> {show3d ? "ON" : "OFF"}
+              </button>
+            </div>
             <div className="scramble-views">
               {show3d && <div className="scramble-3d"><Scramble3D puzzle={puzzle} scramble={scr} /></div>}
               <div className="scramble-img">{preview && <Net view={preview.view} s={preview.s} fluid />}</div>

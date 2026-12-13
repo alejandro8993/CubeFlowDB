@@ -1,6 +1,7 @@
 // Service worker: permite instalar CubeFlowDB como app y usarla sin conexión.
 // scripts/prerender.mjs sustituye __BUILD__ y __PRECACHE__ al compilar (en desarrollo no se registra).
-// - Páginas: primero la red (siempre lo último publicado); sin conexión, la copia guardada o la portada.
+// - Páginas: primero la red (siempre lo último publicado, sin la caché de 10 min de GitHub Pages);
+//   sin conexión, la copia guardada o la portada.
 // - /assets/ (JS y CSS con huella en el nombre): de la caché, no cambian nunca.
 // - Lo demás de la web (datos de /data, iconos...): la copia guardada al instante y se renueva por detrás.
 // - El servidor (API) no pasa por aquí: votos, favoritos e inicio de sesión siempre van a la red.
@@ -29,7 +30,7 @@ async function put(cacheName, req, res) {
 
 async function page(req) {
   try {
-    return await put(RUNTIME, req, await fetch(req));
+    return await put(RUNTIME, req, await fetch(req, { cache: "no-cache" }));
   } catch (e) {
     return (await caches.match(req)) || (await caches.match("/")) || Response.error();
   }

@@ -270,6 +270,9 @@ export default function Timer() {
   }, [times]);
 
   const last = times[times.length - 1];
+  // Diferencia con el tiempo anterior (sin DNF en ninguno de los dos): verde si es más rápido
+  const prev = times[times.length - 2];
+  const delta = phase === "idle" && last && prev && shown && last.p >= 0 && prev.p >= 0 ? value(last) - value(prev) : null;
   const inspLeft = 15 - Math.floor(insp / 1000);
   const display =
     phase === "running" ? (showTime ? fmt(shown) : t("timer.solving"))
@@ -311,6 +314,9 @@ export default function Timer() {
       >
         {display}
       </div>
+      <p className={"delta hide-busy" + (delta === null ? "" : delta < 0 ? " faster" : delta > 0 ? " slower" : "")}>
+        {delta === null ? "" : (delta < 0 ? "−" : delta > 0 ? "+" : "±") + fmt(Math.abs(delta))}
+      </p>
       <p className="muted small center hide-busy">{inspection ? t("timer.hintInspect") : t("timer.hint")}</p>
 
       <div className="timer-grid hide-busy">
@@ -327,6 +333,28 @@ export default function Timer() {
           </table>
           <p className="muted small">{t("timer.mean")}: {fmt(stats.mean)} · {t("timer.count")}: {times.length}</p>
         </section>
+
+        {showScr && (
+          <section>
+            <div className="preview-head">
+              <h2>{t("timer.previewTitle")}</h2>
+              <button
+                className={"switch" + (show3d ? " on" : "")}
+                role="switch"
+                aria-checked={show3d}
+                title={t("timer.show3d")}
+                onClick={(e) => { setShow3d(!show3d); e.currentTarget.blur(); }}
+              >
+                3D <span className="switch-track"><span className="switch-knob" /></span> {show3d ? "ON" : "OFF"}
+              </button>
+            </div>
+            <div className="scramble-views">
+              {show3d && <div className="scramble-3d"><Scramble3D puzzle={puzzle} scramble={scr} /></div>}
+              <div className="scramble-img">{preview && <Net view={preview.view} s={preview.s} fluid />}</div>
+            </div>
+            <p className="muted small">{t(show3d ? "timer.preview3d" : "timer.preview")}</p>
+          </section>
+        )}
 
         <section>
           <h2>{t("timer.times")}</h2>
@@ -359,28 +387,6 @@ export default function Timer() {
             <p className="muted small"><Link to="/login/">{t("case.login")}</Link>{t("timer.loginRest")}</p>
           )}
         </section>
-
-        {showScr && (
-          <section>
-            <div className="preview-head">
-              <h2>{t("timer.previewTitle")}</h2>
-              <button
-                className={"switch" + (show3d ? " on" : "")}
-                role="switch"
-                aria-checked={show3d}
-                title={t("timer.show3d")}
-                onClick={(e) => { setShow3d(!show3d); e.currentTarget.blur(); }}
-              >
-                3D <span className="switch-track"><span className="switch-knob" /></span> {show3d ? "ON" : "OFF"}
-              </button>
-            </div>
-            <div className="scramble-views">
-              {show3d && <div className="scramble-3d"><Scramble3D puzzle={puzzle} scramble={scr} /></div>}
-              <div className="scramble-img">{preview && <Net view={preview.view} s={preview.s} fluid />}</div>
-            </div>
-            <p className="muted small">{t(show3d ? "timer.preview3d" : "timer.preview")}</p>
-          </section>
-        )}
       </div>
     </div>
   );

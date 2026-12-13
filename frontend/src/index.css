@@ -183,6 +183,9 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .clock.hold { color: #ff5252; }
 .clock.ready { color: #3ddc84; }
 .clock.inspect { color: #ffd400; }
+.delta { min-height: 1.6rem; margin: -10px 0 6px; text-align: center; font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; color: #8a8f98; }
+.delta.faster { color: #3ddc84; }
+.delta.slower { color: #ff5252; }
 .center { text-align: center; }
 .timer.busy .hide-busy { visibility: hidden; }
 .timer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 12px; }

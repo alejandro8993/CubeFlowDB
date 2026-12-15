@@ -1,7 +1,8 @@
 // Modo entrenamiento: eliges puzzle, método y paso, se abre la selección de sus casos para elegir
 // cuáles practicar y van saliendo al azar con una mezcla. Haces la mezcla en tu cubo, resuelves el
 // caso y miras la solución (tu algoritmo favorito o, si no, el más votado). Cada vuelta pasa una vez
-// por todos los casos elegidos, en orden aleatorio.
+// por todos los casos elegidos, en orden aleatorio. Un entrenamiento puede juntar casos de varios
+// pasos y métodos del mismo puzzle: cada paso guarda su propia selección.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../AuthContext";
@@ -21,7 +22,8 @@ interface TrainCase {
   id: string; name: string; group: string; diagram: Diagram; setup: string; n: number;
   alg: { id: string; moves: string; pre: string; post: string } | null; favorite: boolean;
 }
-interface Card { c: TrainCase; auf: number } // auf: giro de U añadido a la mezcla (índice de AUF)
+type PoolCase = TrainCase & { set: string }       // con el paso al que pertenece
+interface Card { c: PoolCase; auf: number } // auf: giro de U añadido a la mezcla (índice de AUF)
 interface Result { key: number; id: string; name: string; ms: number | null }
 // hold: se mantiene pulsado (rojo); ready: ya se puede soltar para empezar (verde), como en el cronómetro
 type Phase = "idle" | "hold" | "ready" | "running" | "done";
@@ -32,16 +34,19 @@ const AUF = ["", "U", "U2", "U'"];
 const DEG = [0, 90, 180, -90]; // U gira la capa de arriba en sentido horario visto desde arriba
 const STORE = "cf-train";
 const OFF = "cf-train-off"; // casos quitados de cada paso: { [paso]: [ids] } (los nuevos entran solos)
+const MIX = "cf-train-mix"; // pasos que se entrenan juntos en cada puzzle: { [puzzle]: [pasos] }
+const GROUPS = "cf-train-groups"; // grupos elegidos en los pasos enormes: { [paso]: [grupos] }
 const OPEN_UP_TO = 80; // con más casos, los grupos de la selección empiezan cerrados
 
-function readOff(setId: string): Set<string> {
-  try { return new Set(JSON.parse(localStorage.getItem(OFF) ?? "{}")[setId] ?? []); } catch { return new Set(); }
+function readAll(key: string): Record<string, string[]> {
+  try { return JSON.parse(localStorage.getItem(key) ?? "{}") ?? {}; } catch { return {}; }
 }
-function writeOff(setId: string, off: Set<string>) {
-  let all: Record<string, string[]> = {};
-  try { all = JSON.parse(localStorage.getItem(OFF) ?? "{}"); } catch { /* se empieza de cero */ }
-  if (off.size) all[setId] = [...off]; else delete all[setId];
-  localStorage.setItem(OFF, JSON.stringify(all));
+// Guarda (o borra, si la lista está vacía) una entrada en el almacén y devuelve el almacén nuevo
+function saveEntry(key: string, all: Record<string, string[]>, id: string, list: string[]) {
+  const next = { ...all };
+  if (list.length) next[id] = list; else delete next[id];
+  localStorage.setItem(key, JSON.stringify(next));
+  return next;
 }
 
 function shuffle<T>(xs: T[]) {
@@ -65,16 +70,19 @@ export default function Train() {
   const [simBeginner, setSimBeginner] = useFlag("cf-train-sim-beginner", true);
   const [simOther, setSimOther] = useFlag("cf-train-sim", false);
   const [methods, setMethods] = useState<Method[] | null>(null);
-  const [data, setData] = useState<{ set: string; cases: TrainCase[] } | null>(null);
+  const [data, setData] = useState<Record<string, TrainCase[]>>({}); // casos de cada paso (clave: paso y grupos)
   const [error, setError] = useState("");
   const [picking, setPicking] = useState(true); // selección de casos abierta
-  const [off, setOff] = useState<Set<string>>(new Set());
+  const [offAll, setOffAll] = useState(() => readAll(OFF));
+  const [mixAll, setMixAll] = useState(() => readAll(MIX));
+  const [groupsAll, setGroupsAll] = useState(() => readAll(GROUPS));
   const [flip, setFlip] = useState<Set<string>>(new Set()); // grupos abiertos o cerrados a mano
 
   // Selección: la de la URL o, si no hay, la última que se usó en este navegador
   const q = useMemo(() => (params.get("p") ? params : new URLSearchParams(localStorage.getItem(STORE) ?? "")), [params]);
   const puzzle = (PUZZLES.some((x) => x.id === q.get("p")) ? q.get("p") : "3x3") as PuzzleId;
-  const method = methods?.find((m) => m.id === q.get("m")) ?? methods?.[0];
+  const method = methods?.find((m) => m.id === q.get("m"))
+    ?? methods?.find((m) => m.sets.some((s) => s.id === q.get("s"))) ?? methods?.[0];
   const set = method?.sets.find((s) => s.id === q.get("s")) ?? method?.sets[0];
   const big = !!set && set.count > BIG;
   const beginner = !!method?.id.startsWith("principiantes");
@@ -85,7 +93,30 @@ export default function Train() {
   const groups = big && set ? (chosen.length ? chosen : [set.groups[0]]) : [];
   const groupKey = groups.join("\n");
   const setId = set?.id ?? "";
-  const cases = data && data.set === setId ? data.cases : null;
+  const off = useMemo(() => new Set(offAll[setId] ?? []), [offAll, setId]);
+
+  // Todos los pasos del puzzle, con su método
+  const allSets = useMemo(() => methods?.flatMap((m) => m.sets.map((s) => ({ m, s }))) ?? [], [methods]);
+  const findSet = (id: string) => allSets.find((x) => x.s.id === id);
+  // Pasos de este entrenamiento: los guardados para el puzzle; si el paso que se está viendo no está entre
+  // ellos (por ejemplo, al llegar desde "Entrenar este paso"), se entrena solo
+  const mix = useMemo(() => {
+    if (!set) return [];
+    const ids = (mixAll[puzzle] ?? []).filter((id) => allSets.some((x) => x.s.id === id));
+    return ids.includes(set.id) ? ids : [set.id];
+  }, [mixAll, puzzle, set, allSets]);
+  const saveMix = (ids: string[]) => setMixAll((a) => saveEntry(MIX, a, puzzle, ids));
+  // Grupos que se cargan de cada paso: solo en los enormes (en el que se está viendo, los de la dirección)
+  const groupsFor = (id: string): string[] => {
+    if (id === setId) return groups;
+    const x = findSet(id);
+    if (!x || x.s.count <= BIG) return [];
+    const g = (groupsAll[id] ?? []).filter((y) => x.s.groups.includes(y));
+    return g.length ? g : [x.s.groups[0]];
+  };
+  const keyOf = (id: string) => [id, ...groupsFor(id)].join("\n");
+  const keys = mix.map(keyOf);
+  const cases = setId ? data[keyOf(setId)] ?? null : null;
 
   const select = (p: string, m?: string, s?: string, g: string[] = []) => {
     const next = new URLSearchParams({ p });
@@ -94,6 +125,30 @@ export default function Train() {
     g.forEach((x) => next.append("g", x));
     localStorage.setItem(STORE, next.toString());
     setParams(next, { replace: true });
+  };
+  // Ver (y elegir los casos de) un paso del puzzle, con sus grupos si es enorme
+  const selectSet = (id: string) => {
+    const x = findSet(id);
+    if (x) select(puzzle, x.m.id, id, x.s.count > BIG ? groupsFor(id) : []);
+  };
+  // Los selectores de método y paso cambian el paso que se está viendo, que sustituye al anterior
+  // en el entrenamiento (si ya estaba en él, solo se pasa a verlo)
+  const goStep = (id: string) => {
+    if (set && id !== set.id && !mix.includes(id)) saveMix(mix.map((x) => (x === set.id ? id : x)));
+    selectSet(id);
+  };
+  // Añade otro paso (el siguiente que falte, empezando por el método actual) y lo abre para elegirlo
+  const addStep = () => {
+    const free = [...(method?.sets ?? []), ...allSets.map((x) => x.s)].find((s) => !mix.includes(s.id));
+    if (!free) return;
+    saveMix([...mix, free.id]);
+    selectSet(free.id);
+  };
+  const removeStep = (id: string) => {
+    const rest = mix.filter((x) => x !== id);
+    if (!rest.length) return;
+    saveMix(rest);
+    if (id === setId) selectSet(rest[0]);
   };
 
   useEffect(() => {
@@ -106,22 +161,33 @@ export default function Train() {
     return () => { alive = false; };
   }, [puzzle]);
 
-  // Casos del paso: al instante, los del archivo fijo (todo el paso, con el algoritmo más usado) y, cuando
+  // Casos de cada paso: al instante, los del archivo fijo (todo el paso, con el algoritmo más usado) y, cuando
   // responde el servidor, los suyos (en los enormes, solo los grupos elegidos) con el más votado o tu favorito.
-  const fetchKey = set ? `${set.id}\n${groupKey}` : "";
+  // Cada paso se pide una vez; al iniciar o cerrar sesión, otra vez todos (por los favoritos).
+  const uid = user?.id ?? "";
+  const fetched = useRef({ uid, stops: new Map<string, () => void>() });
+  const keysJoined = keys.join("|");
   useEffect(() => {
-    setData(null);
-    if (!fetchKey) return;
-    const [id] = fetchKey.split("\n");
-    setError("");
-    const qs = groups.length ? "?" + groups.map((g) => "group=" + encodeURIComponent(g)).join("&") : "";
-    return withLive<{ cases: TrainCase[] }>(`/train/${id}`, `/train/${id}${qs}`, (r) => setData({ set: id, cases: r.cases }), setError);
+    const f = fetched.current;
+    if (f.uid !== uid) { f.stops.forEach((stop) => stop()); f.stops.clear(); f.uid = uid; }
+    for (const k of keys) {
+      if (f.stops.has(k)) continue;
+      const [id, ...g] = k.split("\n");
+      const qs = g.length ? "?" + g.map((x) => "group=" + encodeURIComponent(x)).join("&") : "";
+      f.stops.set(k, withLive<{ cases: TrainCase[] }>(`/train/${id}`, `/train/${id}${qs}`, (r) => setData((d) => ({ ...d, [k]: r.cases })), setError));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchKey, user]);
+  }, [keysJoined, uid]);
+  useEffect(() => () => fetched.current.stops.forEach((stop) => stop()), []);
+
+  // Los grupos elegidos de un paso enorme se recuerdan para cuando no es el que se está viendo
+  useEffect(() => {
+    if (big && set && (groupsAll[set.id] ?? []).join("\n") !== groupKey) setGroupsAll((a) => saveEntry(GROUPS, a, set.id, groups));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [big, setId, groupKey]);
 
   // Al cambiar de paso se abre la selección de casos con lo que elegiste la última vez
   useEffect(() => {
-    setOff(readOff(setId));
     setFlip(new Set());
     setPicking(true);
   }, [setId]);
@@ -130,9 +196,8 @@ export default function Train() {
   // los casos de esos grupos
   useEffect(() => {
     if (!cases || big || !chosen.length || !method || !set) return;
-    const next = new Set(cases.filter((c) => !chosen.includes(c.group)).map((c) => c.id));
-    setOff(next);
-    writeOff(set.id, next);
+    const next = cases.filter((c) => !chosen.includes(c.group)).map((c) => c.id);
+    setOffAll((a) => saveEntry(OFF, a, set.id, next));
     select(puzzle, method.id, set.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cases]);
@@ -142,7 +207,23 @@ export default function Train() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cases, groupKey]
   );
-  const pool = useMemo(() => loaded.filter((c) => !off.has(c.id)), [loaded, off]);
+  const picked = useMemo(() => loaded.filter((c) => !off.has(c.id)), [loaded, off]); // del paso que se ve
+  // Casos de todo el entrenamiento (todos sus pasos) y cuántos de cada paso; null: aún cargando
+  const { pool, perStep } = useMemo(() => {
+    const pool: PoolCase[] = [];
+    const perStep: Record<string, number | null> = {};
+    for (const id of mix) {
+      const cs = data[keyOf(id)];
+      if (!cs) { perStep[id] = null; continue; }
+      const g = groupsFor(id), o = new Set(offAll[id] ?? []);
+      const mine = cs.filter((c) => (!g.length || g.includes(c.group)) && !o.has(c.id)).map((c) => ({ ...c, set: id }));
+      perStep[id] = mine.length;
+      pool.push(...mine);
+    }
+    return { pool, perStep };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keysJoined, data, offAll]);
+  const allLoaded = mix.every((id) => perStep[id] !== null);
   const byGroup = useMemo(() => {
     const m = new Map<string, TrainCase[]>();
     loaded.forEach((c) => m.set(c.group, [...(m.get(c.group) ?? []), c]));
@@ -152,10 +233,11 @@ export default function Train() {
 
   const turn = (list: TrainCase[], on: boolean) => {
     if (!set) return;
-    const next = new Set(off);
-    list.forEach((c) => (on ? next.delete(c.id) : next.add(c.id)));
-    setOff(next);
-    writeOff(set.id, next);
+    setOffAll((a) => {
+      const next = new Set(a[set.id] ?? []);
+      list.forEach((c) => (on ? next.delete(c.id) : next.add(c.id)));
+      return saveEntry(OFF, a, set.id, [...next]);
+    });
   };
   const flipGroup = (g: string) => {
     const next = new Set(flip);
@@ -164,7 +246,7 @@ export default function Train() {
   };
 
   // Baraja de la vuelta actual
-  const [deck, setDeck] = useState<{ order: TrainCase[]; pos: number; card: Card | null }>({ order: [], pos: 0, card: null });
+  const [deck, setDeck] = useState<{ order: PoolCase[]; pos: number; card: Card | null }>({ order: [], pos: 0, card: null });
   const [phase, setPhaseState] = useState<Phase>("idle");
   const phaseRef = useRef<Phase>("idle"); // la fase al momento, para el temporizador de "mantener pulsado"
   const holdTimer = useRef(0);
@@ -174,7 +256,7 @@ export default function Train() {
   const startAt = useRef(0);
   const cube = /^\dx\d$/.test(puzzle);
 
-  const cardOf = (c: TrainCase): Card => ({ c, auf: cube && c.diagram.view === "top" ? Math.floor(Math.random() * 4) : 0 });
+  const cardOf = (c: PoolCase): Card => ({ c, auf: cube && c.diagram.view === "top" ? Math.floor(Math.random() * 4) : 0 });
 
   const newRound = (avoid?: string) => {
     const order = shuffle(pool);
@@ -293,7 +375,7 @@ export default function Train() {
   // Mezcla con un giro de U al azar y la solución: deshacer ese giro y luego el del algoritmo
   const scramble = card ? `${card.c.setup} ${AUF[card.auf]}`.trim() : "";
   // datos al día del caso (por ejemplo, el favorito si se inicia sesión a mitad de la vuelta)
-  const live = card && (cases?.find((x) => x.id === card.c.id) ?? card.c);
+  const live = card && (data[keyOf(card.c.set)]?.find((x) => x.id === card.c.id) ?? card.c);
   const alg = live?.alg;
   const pre = alg
     ? AUF.includes(alg.pre)
@@ -326,14 +408,14 @@ export default function Train() {
         <div className="train-pick">
           <label>
             <span className="muted small">{t("train.puzzle")}</span>
-            <select value={puzzle} onChange={(e) => select(e.target.value)}>
+            <select value={puzzle} onChange={(e) => select(e.target.value, undefined, mixAll[e.target.value]?.[0])}>
               {PUZZLES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
           {method && methods!.length > 1 && (
             <label>
               <span className="muted small">{t("train.method")}</span>
-              <select value={method.id} onChange={(e) => select(puzzle, e.target.value)}>
+              <select value={method.id} onChange={(e) => goStep(methods!.find((m) => m.id === e.target.value)!.sets[0].id)}>
                 {methods!.map((m) => <option key={m.id} value={m.id}>{td(m.name)}</option>)}
               </select>
             </label>
@@ -341,7 +423,7 @@ export default function Train() {
           {method && set && method.sets.length > 1 && (
             <label>
               <span className="muted small">{t("train.step")}</span>
-              <select value={set.id} onChange={(e) => select(puzzle, method.id, e.target.value)}>
+              <select value={set.id} onChange={(e) => goStep(e.target.value)}>
                 {method.sets.map((s) => <option key={s.id} value={s.id}>{td(s.name)} ({s.count})</option>)}
               </select>
             </label>
@@ -367,11 +449,32 @@ export default function Train() {
 
       {picking && method && set && (
         <section className="train-picker">
+          <div className="train-steps">
+            <span className="muted small">{t("train.steps")}</span>
+            {mix.map((id) => {
+              const x = findSet(id);
+              if (!x) return null;
+              const n = perStep[id];
+              return (
+                <span key={id} className={"chip step-chip" + (id === setId ? " on" : "")}>
+                  <button onClick={() => selectSet(id)} aria-current={id === setId}>
+                    {methods!.length > 1 && td(x.m.name) !== td(x.s.name) && <span className="step-method">{td(x.m.name)} · </span>}
+                    {td(x.s.name)} <span className="step-n">({n ?? "…"})</span>
+                  </button>
+                  {mix.length > 1 && (
+                    <button className="step-x" title={t("train.removeStep")} aria-label={t("train.removeStep")} onClick={() => removeStep(id)}>✕</button>
+                  )}
+                </span>
+              );
+            })}
+            {mix.length < allSets.length && <button className="chip add-step" onClick={addStep}>{t("train.addStep")}</button>}
+          </div>
+          <p className="muted small">{t(mix.length > 1 ? "train.stepsHintMany" : "train.stepsHint")}</p>
           <div className="picker-head">
-            <h2>{t("train.pickTitle")}</h2>
+            <h2>{mix.length > 1 ? t("train.pickStep", { step: td(set.name) }) : t("train.pickTitle")}</h2>
             {cases && (
               <span className="picker-count">
-                <span className="muted small">{t("train.picked", { k: pool.length, n: loaded.length })}</span>
+                <span className="muted small">{t("train.picked", { k: picked.length, n: loaded.length })}</span>
                 <button className="link" onClick={() => turn(loaded, true)}>{t("train.all")}</button>
                 <button className="link" onClick={() => turn(loaded, false)}>{t("train.none")}</button>
               </span>
@@ -431,7 +534,7 @@ export default function Train() {
           })}
           {cases && loaded.length > 0 && (
             <div className="picker-foot">
-              <button className="primary" disabled={!pool.length} onClick={startTraining}>{t("train.start", { n: pool.length })}</button>
+              <button className="primary" disabled={!pool.length || !allLoaded} onClick={startTraining}>{t("train.start", { n: pool.length })}</button>
             </div>
           )}
         </section>
@@ -440,11 +543,11 @@ export default function Train() {
 
       {!picking && (
         <div className="train-bar hide-busy">
-          <span className="muted small">{t("train.training", { n: pool.length })}</span>
+          <span className="muted small">{mix.length > 1 ? t("train.trainingSteps", { n: pool.length, k: mix.length }) : t("train.training", { n: pool.length })}</span>
           <button className="link" onClick={changeCases}>{t("train.change")}</button>
         </div>
       )}
-      {!picking && !cases && !error && <p className="muted">{t("loading")}</p>}
+      {!picking && !allLoaded && !error && <p className="muted">{t("loading")}</p>}
 
       {!picking && card && (
         <div className="train-layout">
@@ -482,7 +585,7 @@ export default function Train() {
               <div className="train-sol">
                 <div>
                   <Link to={paths.case(card.c.id)}><strong>{td(card.c.name)}</strong></Link>
-                  <span className="muted small"> · {td(card.c.group)}</span>
+                  <span className="muted small"> · {mix.length > 1 && findSet(card.c.set) ? `${td(findSet(card.c.set)!.s.name)} · ` : ""}{td(card.c.group)}</span>
                 </div>
                 {alg ? (
                   <>

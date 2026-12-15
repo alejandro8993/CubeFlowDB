@@ -242,6 +242,15 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .picker-count { display: flex; align-items: baseline; gap: 8px; }
 .picker-count .link { padding: 2px 4px; }
 .train-picker > p { margin: 10px 0; }
+.train-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.step-chip { display: inline-flex; align-items: center; padding: 0; overflow: hidden; border: 1px solid #333; background: #151515; }
+.step-chip button { border: 0; border-radius: 0; background: none; color: inherit; padding: 5px 12px; font-size: 0.9rem; }
+.step-chip .step-x { padding: 5px 10px 5px 6px; opacity: 0.75; }
+.step-chip .step-x:hover { opacity: 1; }
+.step-chip.on { background: #2f5fd0; border-color: #2f5fd0; color: #fff; }
+.step-method { opacity: 0.75; }
+.step-n { opacity: 0.8; font-variant-numeric: tabular-nums; }
+.chip.add-step { border-style: dashed; }
 .pick-group { border-top: 1px solid #1f1f1f; padding: 10px 0; }
 .pick-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pick-head .check { gap: 8px; cursor: pointer; }

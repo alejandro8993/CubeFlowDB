@@ -33,6 +33,17 @@ client = AsyncIOMotorClient(os.environ["MONGO_URL"])
 db = client[os.environ.get("DB_NAME", "cubeflow")]
 # Administradores: los usuarios con estos emails (variable de entorno, separados por comas)
 ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
+# Cuentas de administrador: sus votos, favoritos y tiempos se guardan para su uso, pero no cuentan
+# en ningún contador ni en las estadísticas, y sus visitas no se apuntan
+ADMIN_IDS: set[str] = set()
+
+
+def not_admin(match: dict | None = None) -> dict:
+    """Filtro para contar solo lo de los usuarios, sin lo de los administradores."""
+    m = dict(match or {})
+    if ADMIN_IDS:
+        m["user_id"] = {"$nin": sorted(ADMIN_IDS)}
+    return m
 BANNED: set[str] = set()              # usuarios bloqueados por el administrador (ids)
 TRANSLATIONS: dict[str, str] = {}     # textos editados: español → inglés (la web traduce con esto)
 
@@ -56,6 +67,8 @@ async def create_indexes():
         await db.stats_pages.create_index([("day", 1), ("path", 1)], unique=True)
         await db.messages.create_index("at")
         await load_admin_changes()
+        if ADMIN_EMAILS:
+            ADMIN_IDS.update([u["id"] async for u in db.users.find({"email": {"$in": sorted(ADMIN_EMAILS)}}, {"_id": 0, "id": 1})])
         print("MongoDB conectado e índices listos", flush=True)
     except Exception as e:
         print("ERROR conectando con MongoDB:", e, flush=True)
@@ -138,7 +151,10 @@ async def optional_user(cred: HTTPAuthorizationCredentials | None = Depends(bear
     if uid in BANNED:  # bloqueado: como si no hubiera iniciado sesión
         return None
     # Sin la foto: se pide en cada petición y solo hace falta en /auth/me
-    return await db.users.find_one({"id": uid}, {"_id": 0, "password_hash": 0, "avatar": 0})
+    u = await db.users.find_one({"id": uid}, {"_id": 0, "password_hash": 0, "avatar": 0})
+    if is_admin(u):  # por si la cuenta de administrador se creó después de arrancar
+        ADMIN_IDS.add(u["id"])
+    return u
 
 
 async def current_user(user: dict | None = Depends(optional_user)):
@@ -235,7 +251,7 @@ class AlgIn(BaseModel):
 
 async def vote_counts(**match) -> dict[str, int]:
     rows = await db.votes.aggregate([
-        {"$match": match},
+        {"$match": not_admin(match)},
         {"$group": {"_id": "$alg_id", "n": {"$sum": 1}}},
     ]).to_list(None)
     return {r["_id"]: r["n"] for r in rows}
@@ -389,7 +405,7 @@ async def edit_alg(alg_id: str, data: AlgIn, user: dict = Depends(admin_user)):
         if a.get("official"):
             await mark_changed()
         alg = {**a, "moves": moves, "pre": pre}
-    votes = await db.votes.count_documents({"alg_id": alg_id})
+    votes = await db.votes.count_documents(not_admin({"alg_id": alg_id}))
     voted = bool(await db.votes.find_one({"alg_id": alg_id, "user_id": user["id"]}))
     return {**public_alg(alg, user), "votes": votes, "voted": voted}
 
@@ -441,7 +457,7 @@ async def toggle_vote(alg_id: str, user: dict = Depends(current_user)):
     else:
         await db.votes.insert_one({**q, "case_id": c["id"], "set_id": c["set"], "at": datetime.now(timezone.utc)})
         voted = True
-    return {"voted": voted, "votes": await db.votes.count_documents({"alg_id": alg_id})}
+    return {"voted": voted, "votes": await db.votes.count_documents(not_admin({"alg_id": alg_id}))}
 
 
 @api.put("/cases/{case_id}/favorite")
@@ -490,7 +506,7 @@ async def favorites(user: dict = Depends(current_user)):
 
 @api.get("/top")
 async def most_voted(set_id: str | None = None, limit: int = 30):
-    match = {"set_id": set_id} if set_id else {}
+    match = not_admin({"set_id": set_id} if set_id else {})
     rows = await db.votes.aggregate([
         {"$match": match},
         {"$group": {"_id": "$alg_id", "n": {"$sum": 1}}},
@@ -644,8 +660,8 @@ def today() -> date:
 
 
 @api.post("/hit", status_code=204)
-async def hit(data: HitIn):
-    if not PATH_RE.match(data.path):
+async def hit(data: HitIn, user: dict | None = Depends(optional_user)):
+    if not PATH_RE.match(data.path) or is_admin(user):  # las visitas del administrador no cuentan
         return
     day = today().isoformat()
     inc = {"views": 1}
@@ -724,8 +740,8 @@ async def admin_stats(days: int = Query(30, ge=7, le=365), _: dict = Depends(adm
     traffic = {d["_id"]: d async for d in db.stats_days.find({"_id": {"$gte": keys[0]}})}
     users = await per_day(db.users, {"$toDate": "$_id"}, {"_id": {"$gte": ObjectId.from_datetime(since)}})
     algs = await per_day(db.algs, "$at", {"at": {"$gte": since}})
-    votes = await per_day(db.votes, "$at", {"at": {"$gte": since}})
-    solves = await per_day(db.times, {"$toDate": "$d"}, {"d": {"$gte": since_ms}})
+    votes = await per_day(db.votes, "$at", not_admin({"at": {"$gte": since}}))
+    solves = await per_day(db.times, {"$toDate": "$d"}, not_admin({"d": {"$gte": since_ms}}))
     series = [{
         "day": k,
         "visits": traffic.get(k, {}).get("visits", 0), "views": traffic.get(k, {}).get("views", 0),
@@ -742,9 +758,9 @@ async def admin_stats(days: int = Query(30, ge=7, le=365), _: dict = Depends(adm
         "added_algs": await db.algs.count_documents({"official": {"$ne": True}}),
         "official_algs": await db.algs.count_documents({"official": True}),
         "removed_algs": len(HIDDEN),
-        "votes": await db.votes.count_documents({}),
-        "favorites": await db.favorites.count_documents({}),
-        "solves": await db.times.count_documents({}),
+        "votes": await db.votes.count_documents(not_admin()),
+        "favorites": await db.favorites.count_documents(not_admin()),
+        "solves": await db.times.count_documents(not_admin()),
     }
     recent_users = [{"name": u["name"], "email": u["email"], "created": created(u)}
                     async for u in db.users.find({}, {"name": 1, "email": 1}).sort("_id", -1).limit(8)]

@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import { fixed } from "../content";
 import { useI18n } from "../i18n";
 import { methodMeta, paths } from "../seo";
+import MoveGuide from "../MoveGuide";
 import SetView from "../SetView";
 import type { Method } from "../types";
 import { useMeta } from "../useMeta";
@@ -45,6 +46,8 @@ export default function MethodPage() {
       </Link>
       <h1 className="title">{method.alone ? `${method.puzzle} · ${td(method.name)}` : td(method.name)}</h1>
       <p className="muted">{td(method.description)}</p>
+      {/* La explicación de los movimientos, solo en los métodos para principiantes de cada cubo */}
+      {method.id.startsWith("principiantes") && <MoveGuide puzzle={method.puzzle} />}
       <Link
         className="train-link"
         to={`/entrenar/?${new URLSearchParams({ p: method.puzzle, m: method.id, s: tab.id, ...(group ? { g: group } : {}) })}`}

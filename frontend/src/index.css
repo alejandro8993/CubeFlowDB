@@ -155,6 +155,16 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .trying { margin: 0 0 8px; color: #9dbcff; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .trying code { color: #eee; }
 .train-link { display: inline-block; margin-top: 2px; }
+.move-guide { margin: 4px 0 10px; }
+.move-guide summary { cursor: pointer; color: #8ab4ff; width: fit-content; }
+.move-guide summary:hover { text-decoration: underline; }
+.move-guide[open] { padding: 10px 14px 14px; border: 1px solid #262626; border-radius: 14px; background: #0d0d0f; }
+.move-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+@media (max-width: 480px) { .move-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
+.move-tile { margin: 0; text-align: center; }
+.move-tile canvas { display: block; width: 100%; aspect-ratio: 1; }
+.move-tile figcaption { display: flex; flex-direction: column; gap: 1px; font-size: 0.75rem; color: #8a8f98; line-height: 1.25; }
+.move-tile strong { font-family: ui-monospace, Menlo, monospace; font-size: 1.05rem; color: #eee; }
 .setup-box { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border: 1px solid #262626; border-radius: 12px; background: #0d0d0f; }
 .setup-box > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .setup-box code { color: #eee; word-break: break-word; }

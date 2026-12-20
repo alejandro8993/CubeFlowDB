@@ -24,7 +24,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, EmailStr, Field
 
 import cube
-from catalog import (ALG_CASE, BIG_SET, CASE_ORDER, CASES, CASES_BY_SET, EDITS, HIDDEN, METHODS, PUZZLE_IDS, SETS,
+from catalog import (ALG_CASE, BIG_SET, CASE_ORDER, CASES, CASES_BY_SET, EDITS, HIDDEN, METHOD_BY_ID, METHODS, PUZZLE_IDS, SETS,
                      TEXT_FIELDS, TEXT_KINDS, case_info, catalog_algs, method_info, original_text, public_alg,
                      reset_text, set_info, set_text, summary, text_target, train_info)
 
@@ -495,7 +495,7 @@ async def favorites(user: dict = Depends(current_user)):
         alg = next((a for a in catalog_algs(c) if a["id"] == f["alg_id"]), None) or extra.get(f["alg_id"])
         if not alg:  # el algoritmo se quitó
             continue
-        method = next((m for m in METHODS if c["set"] in m["sets"]), None)
+        method = METHOD_BY_ID.get(SETS[c["set"]]["method"])  # el método propio del paso (PLL es de CFOP aunque salga en ZZ)
         mine = [alg] if alg["id"] in extra else []
         out.append({"case": summary(c, {}, f["alg_id"], mine), "set": SETS[c["set"]]["name"],
                     "puzzle": SETS[c["set"]]["puzzle"], "method": method["name"] if method else "",

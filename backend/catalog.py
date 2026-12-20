@@ -14,7 +14,10 @@ for c in DATA["cases"]:
     CASES_BY_SET.setdefault(c["set"], []).append(c)
 ALG_CASE = {a["id"]: c["id"] for c in DATA["cases"] for a in c["algs"]}
 # Orden de los casos: método → paso → caso (para listar y exportar favoritos)
-_SET_POS = {s: (mi, si) for mi, m in enumerate(METHODS) for si, s in enumerate(m["sets"])}
+# Un paso puede salir en varios métodos (PLL, COLL, EPLL y ZBLL también en ZZ): cuenta el suyo
+_SET_POS = {s: (mi, si) for mi, m in enumerate(METHODS) for si, s in enumerate(m["sets"])
+            if SETS[s]["method"] == m["id"]}
+METHOD_BY_ID = {m["id"]: m for m in METHODS}
 CASE_ORDER = {c["id"]: (*_SET_POS.get(c["set"], (99, 99)), i) for i, c in enumerate(DATA["cases"])}
 PUZZLE_IDS = {"2x2", "3x3", "4x4", "5x5", "pyraminx", "megaminx", "skewb", "square-1"}
 BIG_SET = 600  # los grupos de casos más grandes (1LLL) se piden al servidor por subgrupos
@@ -96,8 +99,17 @@ def summary(case: dict, counts: dict[str, int], fav_alg: str | None = None, extr
     }
 
 
+def set_home(sid: str) -> str:
+    """Dirección del paso en su propio método (la primera pestaña se ve en la página del método)."""
+    owner = METHOD_BY_ID[SETS[sid]["method"]]
+    return f"/metodo/{owner['id']}/" + ("" if owner["sets"][0] == sid else f"{sid}/")
+
+
 def method_info(m: dict) -> dict:
     sets = [{k: SETS[s][k] for k in ("id", "name", "description", "count", "groups")} for s in m["sets"]]
+    for x in sets:  # pasos de otro método: la pestaña lleva a su página
+        if SETS[x["id"]]["method"] != m["id"]:
+            x["home"] = set_home(x["id"])
     alone = sum(1 for x in METHODS if x["puzzle"] == m["puzzle"]) == 1  # único método del cubo
     return {**{k: m[k] for k in ("id", "name", "description", "puzzle")}, "sets": sets, "alone": alone}
 

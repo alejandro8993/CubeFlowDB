@@ -97,7 +97,10 @@ export default function Train() {
 
   // Todos los pasos del puzzle, con su método
   const allSets = useMemo(() => methods?.flatMap((m) => m.sets.map((s) => ({ m, s }))) ?? [], [methods]);
-  const findSet = (id: string) => allSets.find((x) => x.s.id === id);
+  // Un paso puede salir en varios métodos (PLL en CFOP y en ZZ): mejor el método que se está viendo y si no, el suyo
+  const findSet = (id: string) => allSets.find((x) => x.s.id === id && x.m.id === method?.id)
+    ?? allSets.find((x) => x.s.id === id && !x.s.home) ?? allSets.find((x) => x.s.id === id);
+  const nSets = useMemo(() => new Set(allSets.map((x) => x.s.id)).size, [allSets]);
   // Pasos de este entrenamiento: los guardados para el puzzle; si el paso que se está viendo no está entre
   // ellos (por ejemplo, al llegar desde "Entrenar este paso"), se entrena solo
   const mix = useMemo(() => {
@@ -467,7 +470,7 @@ export default function Train() {
                 </span>
               );
             })}
-            {mix.length < allSets.length && <button className="chip add-step" onClick={addStep}>{t("train.addStep")}</button>}
+            {mix.length < nSets && <button className="chip add-step" onClick={addStep}>{t("train.addStep")}</button>}
           </div>
           <p className="muted small">{t(mix.length > 1 ? "train.stepsHintMany" : "train.stepsHint")}</p>
           <div className="picker-head">

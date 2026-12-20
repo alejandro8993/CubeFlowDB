@@ -193,7 +193,7 @@ export function prism(
 // gris · "coll": de las aristas de arriba solo se ve el color de arriba
 export type Mask =
   | "" | "f2l" | "oll" | "cross" | "first_layer" | "centers" | "edges" | "ll_edges"
-  | "roux_fb" | "roux_f2b" | "cmll" | "lse_eo" | "lse_ulur" | "petrus_222" | "petrus_223" | "petrus_eo" | "coll";
+  | "roux_fb" | "roux_f2b" | "cmll" | "lse_eo" | "lse_ulur" | "petrus_222" | "petrus_223" | "petrus_eo" | "coll" | "zz_eoline";
 
 function masked(mask: Mask, n: number, x: number, y: number, z: number, face: number) {
   if (!mask) return false;
@@ -214,6 +214,7 @@ function masked(mask: Mask, n: number, x: number, y: number, z: number, face: nu
   if (mask === "petrus_222") return !(x < m && y < m && z < m);
   if (mask === "petrus_223") return !(x < m && y < m);
   if (mask === "petrus_eo") return ext === 3 && !(x < m && y < m);
+  if (mask === "zz_eoline") return ext === 3; // EOLine de ZZ: solo aristas y centros
   return false;
 }
 

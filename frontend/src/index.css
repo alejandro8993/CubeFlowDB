@@ -97,6 +97,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .tab.on { color: #fff; border-bottom-color: #5b8def; }
 .tab-count { font-size: 0.75rem; font-weight: 500; background: #1a1a1d; color: #8a8f98; padding: 2px 7px; border-radius: 999px; }
 .tab.on .tab-count { background: #1e2a44; color: #9dbcff; }
+.tab-go { font-size: 0.8rem; color: #8a8f98; margin-left: -2px; }
 
 /* Lista de casos */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }

@@ -64,6 +64,7 @@ export function buildPages(load: Load): Page[] {
     for (const m of ms) {
       const methodCrumbs = [home, ...(m.alone ? [] : [{ name: p.name, path: paths.puzzle(p.id) }]), { name: td(m.name), path: paths.method(m.id) }];
       for (const s of m.sets) {
+        if (s.home) continue; // paso de otro método: su página y sus casos ya salen con ese método
         const path = paths.set(m, s.id);
         const setCrumbs = path === paths.method(m.id) ? methodCrumbs : [...methodCrumbs, { name: td(s.name), path }];
         const { cases } = load<{ cases: CaseSummary[] }>(`sets/${s.id}`);
@@ -73,7 +74,7 @@ export function buildPages(load: Load): Page[] {
           groups.get(c.group)!.push(c);
         }
         const tabs = m.sets.length > 1
-          ? `<nav class="tabs">${m.sets.map((x) => `<a href="${paths.set(m, x.id)}" class="tab${x.id === s.id ? " on" : ""}">${esc(td(x.name))} <span class="tab-count">${x.count}</span></a>`).join("")}</nav>`
+          ? `<nav class="tabs">${m.sets.map((x) => `<a href="${x.home ?? paths.set(m, x.id)}" class="tab${x.id === s.id ? " on" : ""}">${esc(td(x.name))} <span class="tab-count">${x.count}</span></a>`).join("")}</nav>`
           : "";
         pages.push({
           path, sitemap: true, crumbs: setCrumbs, ...methodMeta(i18n, m, s),

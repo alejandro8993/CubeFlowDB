@@ -26,11 +26,13 @@ export default function MethodPage() {
     fixed<Method>(`/methods/${id}`).then(setMethod).catch((e) => setError(e.message));
   }, [id]);
 
-  // ?tab= es de los enlaces antiguos
-  const tab = method && (method.sets.find((s) => s.id === (setId ?? params.get("tab"))) ?? method.sets[0]);
+  // ?tab= es de los enlaces antiguos. Los pasos de otro método no se enseñan aquí: llevan a su página
+  const asked = method?.sets.find((s) => s.id === (setId ?? params.get("tab")));
+  const tab = method && (asked && !asked.home ? asked : method.sets[0]);
   useMeta(method && tab ? methodMeta(i18n, method, tab) : null);
 
   if (error) return <p className="error">{td(error)}</p>;
+  if (asked?.home) return <Navigate to={asked.home} replace />;
   if (!method || !tab) return <p className="muted">{t("loading")}</p>;
 
   const group = params.get("g") ?? "";
@@ -60,14 +62,16 @@ export default function MethodPage() {
           {method.sets.map((s) => (
             <Link
               key={s.id}
-              to={paths.set(method, s.id)}
-              replace
+              to={s.home ?? paths.set(method, s.id)}
+              replace={!s.home}
               role="tab"
               aria-selected={s.id === tab.id}
-              className={"tab" + (s.id === tab.id ? " on" : "")}
+              className={"tab" + (s.id === tab.id ? " on" : "") + (s.home ? " tab-shared" : "")}
+              title={s.home ? t("method.sharedStep") : undefined}
             >
               {td(s.name)}
               <span className="tab-count">{s.count}</span>
+              {s.home && <span className="tab-go" aria-hidden="true">↗</span>}
             </Link>
           ))}
         </div>

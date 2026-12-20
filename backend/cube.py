@@ -121,7 +121,7 @@ FB_COLORS = (4, 5)  # colores de F y B
 def _plan(n: int, mask: str) -> tuple[tuple[int, int, int], ...]:
     """Qué hay que comparar de cada pegatina según la máscara del caso (como masked() en puzzleStyle.ts):
     (índice, tipo, compañera). Tipo 0: el color exacto. Tipo 1: si es la pegatina principal de su arista
-    (la de U/D, o la de F/B si no tiene ninguna; orientación de aristas de Petrus); compañera es la otra
+    (la de U/D, o la de F/B si no tiene ninguna; orientación de aristas de Petrus y ZZ); compañera es la otra
     pegatina de la arista. Tipo 2: si es de color U/D (seis últimas aristas de Roux).
     Las pegatinas que no importan no aparecen."""
     st, index = stickers(n)
@@ -141,6 +141,11 @@ def _plan(n: int, mask: str) -> tuple[tuple[int, int, int], ...]:
                 continue
             else:
                 kind = 1
+        elif mask == "zz_eoline":
+            # EOLine de ZZ: centros y las aristas DF y DB en su sitio; el resto de aristas, solo orientadas
+            if ext == 3:
+                continue
+            kind = 0 if ext == 1 or (ext == 2 and y == 0 and x == mid) else 1
         elif mask in ("lse_eo", "lse_ulur"):
             ulur = mask == "lse_ulur" and y == m and ext == 2 and x in (0, m)
             lse = (ext == 1 and x == mid) or (ext == 2 and (y == m or (y == 0 and x == mid)))

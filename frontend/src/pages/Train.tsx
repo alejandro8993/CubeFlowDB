@@ -5,6 +5,7 @@
 // pasos y métodos del mismo puzzle: cada paso guarda su propia selección.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { countMoves } from "../algsort";
 import { useAuth } from "../AuthContext";
 import CaseDiagram, { type Diagram } from "../CaseDiagram";
 import { fixed, withLive } from "../content";
@@ -597,7 +598,7 @@ export default function Train() {
                       {alg.moves}
                       {alg.post && <span className="auf"> ({alg.post})</span>}
                     </code>
-                    <small className="muted">{t(live?.favorite ? "train.yourFav" : "train.topAlg")}</small>
+                    <small className="muted">{t(countMoves(alg.moves) === 1 ? "moves1" : "movesN", { n: countMoves(alg.moves) })} · {t(live?.favorite ? "train.yourFav" : "train.topAlg")}</small>
                   </>
                 ) : (
                   <p className="muted">{t("train.noAlg")}</p>

@@ -1,6 +1,7 @@
 // Páginas para los buscadores: una por puzzle, método, paso y caso, más las fijas. scripts/prerender.mjs
 // las escribe en dist/ en cada despliegue con su título, descripción y contenido en inglés (el idioma con
 // el que Google ve la web). Al cargar, la web sustituye ese contenido por la aplicación.
+import { countMoves, sortAlgs } from "./algsort";
 import { makeI18n, setTextOverrides } from "./i18n";
 import { PUZZLES } from "./puzzles";
 import {
@@ -101,7 +102,7 @@ export function buildPages(load: Load): Page[] {
               `<p class="muted">${esc(td(c.group))}${c.description ? ` · ${esc(td(c.description))}` : ""}</p>` +
               `<p>${esc(t("case.setup"))}: <code>${esc(c.setup)}</code></p>` +
               `<h2>${esc(t("case.algs"))} (${c.algs.length})</h2><ol>` +
-              c.algs.map((a) => `<li>${code(a)}</li>`).join("") + "</ol><p>" +
+              sortAlgs(c.algs, "moves", null).map((a) => `<li>${code(a)} (${esc(t(countMoves(a.moves) === 1 ? "moves1" : "movesN", { n: countMoves(a.moves) }))})</li>`).join("") + "</ol><p>" +
               [c.prev && link(paths.case(c.prev), t("case.prev")), c.next && link(paths.case(c.next), t("case.next"))].filter(Boolean).join(" · ") +
               "</p>",
           });

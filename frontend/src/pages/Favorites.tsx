@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { countMoves } from "../algsort";
 import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import CaseDiagram from "../CaseDiagram";
@@ -21,13 +22,14 @@ const byOrder = (a: FavItem, b: FavItem) => {
 };
 
 function Row({ c, set, alg }: { c: CaseSummary; set: string; alg: AlgRef }) {
-  const { td } = useI18n();
+  const { t, td } = useI18n();
   return (
     <Link to={paths.case(c.id)} className="fav-row">
       <CaseDiagram d={c.diagram} size={64} />
       <div>
         <strong>{td(c.name)}</strong> <span className="muted small">· {td(set)}</span>
         <code className="alg-small">{alg.pre && <span className="auf">({alg.pre}) </span>}{alg.moves}</code>
+        <small className="muted">{t(countMoves(alg.moves) === 1 ? "moves1" : "movesN", { n: countMoves(alg.moves) })}</small>
       </div>
     </Link>
   );

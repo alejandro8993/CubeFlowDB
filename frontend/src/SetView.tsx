@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { countMoves } from "./algsort";
 import { useAuth } from "./AuthContext";
 import CaseDiagram from "./CaseDiagram";
 import { withLive } from "./content";
@@ -85,6 +86,7 @@ export default function SetView({ set, group, onGroup }: Props) {
                       </code>
                     )}
                     <small className="muted">
+                      {alg && `${t(countMoves(alg.moves) === 1 ? "moves1" : "movesN", { n: countMoves(alg.moves) })} · `}
                       {t(c.nalgs === 1 ? "algs1" : "algsN", { n: c.nalgs })}
                       {c.top?.votes ? ` · ${t(c.top.votes === 1 ? "votes1" : "votesN", { n: c.top.votes })}` : ""}
                     </small>

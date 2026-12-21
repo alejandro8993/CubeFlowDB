@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { checkOther } from "../algcheck";
+import { countMoves, readSort, saveSort, sortAlgs, type AlgSort } from "../algsort";
 import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import CaseDiagram from "../CaseDiagram";
@@ -31,6 +32,8 @@ export default function CasePage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [allAlgs, setAllAlgs] = useState(false);
+  const [sort, setSort] = useState<AlgSort>(readSort); // orden de la lista (se recuerda en este navegador)
+  const sortRef = useRef(sort);
   const [fromSolved, setFromSolved] = useState(false); // el visor crea el caso desde el cubo resuelto
   // Añadir un algoritmo: formulario abierto, texto escrito, si se está probando en el visor y error al comprobarlo
   const [addOpen, setAddOpen] = useState(false);
@@ -57,7 +60,7 @@ export default function CasePage() {
       // Al iniciar sesión se recarga: mientras llega lo del servidor se queda lo que ya se veía
       else if (c?.id === d.id) return;
       setC(d);
-      setSel((s) => (picked.current && s && d.algs.some((a) => a.id === s) ? s : d.favorite ?? d.algs[0]?.id ?? null));
+      setSel((s) => (picked.current && s && d.algs.some((a) => a.id === s) ? s : d.favorite ?? sortAlgs(d.algs, sortRef.current, null)[0]?.id ?? null));
     }, setError);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user]);
@@ -82,13 +85,14 @@ export default function CasePage() {
   if (error) return <p className="error">{td(error)}</p>;
   if (!c) return <p className="muted">{t("loading")}</p>;
 
-  const alg = c.algs.find((a) => a.id === sel) ?? c.algs[0];
+  const algs = sortAlgs(c.algs, sort, c.favorite);
+  const alg = algs.find((a) => a.id === sel) ?? algs[0];
   const cube = /^\dx\d$/.test(c.set.puzzle); // los cubos NxN se ven en 3D; el resto, paso a paso en 2D
   // Lo que muestra el visor: desde el cubo resuelto, la mezcla del caso; si no, el algoritmo desde el caso
   const start = fromSolved ? "" : c.setup;
   const play = fromSolved ? c.setup : trial ?? (alg ? full(alg) : "");
   // Los primeros y, si está más abajo, el que se está viendo
-  const visible = c.algs.filter((a, i) => allAlgs || i < FIRST || a.id === alg?.id);
+  const visible = algs.filter((a, i) => allAlgs || i < FIRST || a.id === alg?.id);
   const hidden = c.algs.length - visible.length;
 
   const needLogin = () => {
@@ -117,6 +121,14 @@ export default function CasePage() {
   };
 
   const pick = (a: Alg) => { picked.current = true; setSel(a.id); setTrial(null); setFromSolved(false); };
+
+  const changeSort = (s: AlgSort) => {
+    setSort(s);
+    sortRef.current = s;
+    saveSort(s);
+    // Si no has elegido ninguno, el visor enseña tu favorito o el primero de la lista
+    if (!picked.current) setSel(c.favorite ?? sortAlgs(c.algs, s, null)[0]?.id ?? null);
+  };
 
   const openAdd = () => {
     if (needLogin()) return;
@@ -266,7 +278,17 @@ export default function CasePage() {
 
         <div>
           <h2>{t("case.algs")} <span className="muted">({c.algs.length})</span></h2>
-          <p className="muted small">{t("case.sorted")}</p>
+          {c.algs.length > 1 && (
+            <div className="chips alg-sort" role="group" aria-label={t("case.sortBy")}>
+              <span className="muted small">{t("case.sortBy")}</span>
+              {(["moves", "votes"] as const).map((s) => (
+                <button key={s} className={"chip" + (sort === s ? " on" : "")} aria-pressed={sort === s} onClick={() => changeSort(s)}>
+                  {t(s === "moves" ? "case.sortMoves" : "case.sortVotes")}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="muted small">{t(sort === "moves" ? "case.sortedMoves" : "case.sortedVotes")}</p>
           {!live && (
             <p className="muted small live-wait" role="status">
               <span className="spinner" aria-hidden="true" />
@@ -280,8 +302,11 @@ export default function CasePage() {
                 <button className="alg-text" onClick={() => pick(a)} title={t("case.show")}>
                   {a.pre && <span className="auf">({a.pre}) </span>}
                   {a.moves}
-                  {a.added && <small className="alg-by">{t(a.mine ? "case.byYou" : "case.byUser")}</small>}
-                  {a.official && user?.admin && <small className="alg-by">{t("admin.official")}</small>}
+                  <small className="alg-by">
+                    {t(countMoves(a.moves) === 1 ? "moves1" : "movesN", { n: countMoves(a.moves) })}
+                    {a.added && ` · ${t(a.mine ? "case.byYou" : "case.byUser")}`}
+                    {a.official && user?.admin && ` · ${t("admin.official")}`}
+                  </small>
                 </button>
                 <div className="alg-actions">
                   <button

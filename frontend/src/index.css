@@ -146,6 +146,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .del { padding: 4px 9px; color: #8a8f98; }
 .del:hover { color: #ff6b6b; }
 .alg-by { display: block; margin-top: 2px; font-family: system-ui, sans-serif; font-size: 0.75rem; color: #7d8490; }
+.alg-sort { align-items: center; margin: 10px 0 8px; }
+.alg-sort > span { margin-right: 4px; }
+@media (max-width: 480px) { .alg-sort > span { flex-basis: 100%; } }
 .alg-more { display: block; margin-top: 8px; padding: 4px 2px; font-size: 0.9rem; }
 .add-open { margin-top: 16px; width: 100%; border-style: dashed; color: #8ab4ff; }
 .add-box { margin-top: 16px; padding: 12px; border: 1px solid #262626; border-radius: 12px; background: #0d0d0f; }

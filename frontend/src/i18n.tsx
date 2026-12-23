@@ -334,6 +334,8 @@ const UI = {
   "viewer.play": ["▶ Reproducir", "▶ Play"],
   "viewer.pause": ["⏸ Pausa", "⏸ Pause"],
   "viewer.speed": ["Velocidad", "Speed"],
+  "viewer.mirrors": ["Caras ocultas", "Hidden faces"],
+  "viewer.mirrorsHint": ["Ver reflejadas fuera del cubo las caras de la izquierda, de atrás y de abajo", "Show the left, back and bottom faces reflected outside the cube"],
   "viewer.half": ["0,5×", "0.5×"],
   "pdf.title": ["CubeFlowDB · Mis algoritmos favoritos", "CubeFlowDB · My favorite algorithms"],
   "pdf.file": ["cubeflow-favoritos.pdf", "cubeflow-favorites.pdf"],

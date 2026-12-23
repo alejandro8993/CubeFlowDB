@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useI18n } from "./i18n";
+import { makeMirrors, readMirrors, saveMirrors } from "./mirror3d";
 import { parse, tokens, type Move } from "./moves";
-import { ALG_SCHEME, SIM_SPEED, addLights, makeCubie, type Mask } from "./puzzleStyle";
+import { ALG_SCHEME, CUBE_FIT, SIM_SPEED, addLights, makeCubie, type Mask } from "./puzzleStyle";
 
 interface Props {
   n: number;        // tamaño del cubo (2-5)
@@ -79,6 +80,8 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
   const [pos, setPos] = useState(0); // movimientos ya hechos
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [mirrors, setMirrors] = useState(readMirrors); // caras ocultas reflejadas fuera del cubo
+  const mirrorsOn = useRef(mirrors);
   const { t, td } = useI18n();
 
   const { moves, setupMoves, error } = useMemo(() => {
@@ -180,9 +183,16 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
 
     engine.current = { reset, turn, apply };
 
+    // Con las caras ocultas reflejadas, el conjunto es más grande: el cubo se ve un poco más pequeño
+    const mirror = makeMirrors(view, root, 1.5 - (step * (1 - CUBE_FIT)) / 2, 1.7, step * 0.045);
+    renderer.autoClear = false;
     let frame = 0;
     const loop = () => {
+      const on = mirrorsOn.current;
+      view.scale.setScalar(on ? 0.6 : 1);
+      renderer.clear();
       renderer.render(scene, camera);
+      if (on) mirror.render(renderer, scene, camera, [letters.group]);
       frame = requestAnimationFrame(loop);
     };
     loop();
@@ -254,7 +264,16 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
 
   return (
     <div className="viewer">
-      <div ref={mount} className="cube" />
+      <div className="cube-box">
+        <div ref={mount} className="cube" />
+        <button
+          className={"mirror-toggle" + (mirrors ? " on" : "")} aria-pressed={mirrors}
+          title={t("viewer.mirrorsHint")}
+          onClick={() => { const v = !mirrors; setMirrors(v); mirrorsOn.current = v; saveMirrors(v); }}
+        >
+          {t("viewer.mirrors")}
+        </button>
+      </div>
       {error && <p className="error">{td(error)}</p>}
       <div className="moves">
         {toks.map((t, i) => (

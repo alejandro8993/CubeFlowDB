@@ -120,6 +120,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .case-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
 @media (max-width: 800px) { .case-layout { grid-template-columns: 1fr; } }
 .case-layout h2 { margin: 0 0 4px; }
+.cube-box { position: relative; }
+.mirror-toggle { position: absolute; right: 10px; bottom: 10px; padding: 5px 10px; font-size: 0.8rem; border-radius: 999px; background: rgba(20, 20, 24, 0.85); color: #8a8f98; }
+.mirror-toggle.on { color: #9dbcff; border-color: #2f5fd0; }
 .viewer .cube { width: 100%; height: 360px; cursor: grab; background: #000; border: 1px solid #222; border-radius: 16px; overflow: hidden; }
 .viewer .flat { display: flex; align-items: center; justify-content: center; height: 360px; background: #000; border: 1px solid #222; border-radius: 16px; }
 .viewer .flat { padding: 16px; box-sizing: border-box; }

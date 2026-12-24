@@ -5,6 +5,8 @@
 import json
 from pathlib import Path
 
+from scrambles import scrambles
+
 DATA = json.loads((Path(__file__).parent / "algorithms.json").read_text(encoding="utf-8"))
 METHODS = DATA["methods"]
 SETS = {s["id"]: s for s in DATA["sets"]}
@@ -154,7 +156,7 @@ def case_info(c: dict, counts: dict[str, int], extra=(), user: dict | None = Non
 
 def train_info(s: dict, cases: list[dict], counts: dict[str, int], favs: dict[str, str] | None = None,
                extras: dict[str, list[dict]] | None = None) -> dict:
-    """Casos de un paso con lo necesario para practicarlos: la mezcla que crea el caso y el algoritmo
+    """Casos de un paso con lo necesario para practicarlos: las mezclas que crean el caso y el algoritmo
     que se enseña al final (tu favorito o, si no, el más votado)."""
     favs, extras = favs or {}, extras or {}
     out = []
@@ -166,5 +168,7 @@ def train_info(s: dict, cases: list[dict], counts: dict[str, int], favs: dict[st
             **{k: c[k] for k in ("id", "name", "group", "diagram", "setup", "n", "mask")},
             "alg": a and {k: a[k] for k in ("id", "moves", "pre", "post")},
             "favorite": fav is not None,
+            # Otras mezclas que crean el caso, con los algoritmos de los que salen (scrambles.py)
+            "scrambles": scrambles(c, s["puzzle"]),
         })
     return {"set": {k: s[k] for k in ("id", "name", "puzzle", "method", "count", "groups")}, "cases": out}

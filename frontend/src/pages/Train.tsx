@@ -22,9 +22,10 @@ import { fmt, useFlag } from "./Timer";
 interface TrainCase {
   id: string; name: string; group: string; diagram: Diagram; setup: string; n: number;
   alg: { id: string; moves: string; pre: string; post: string } | null; favorite: boolean;
+  scrambles?: { s: string; a: string[] }[]; // mezclas que crean el caso, con los algoritmos de los que salen
 }
 type PoolCase = TrainCase & { set: string }       // con el paso al que pertenece
-interface Card { c: PoolCase; auf: number } // auf: giro de U añadido a la mezcla (índice de AUF)
+interface Card { c: PoolCase; auf: number; scr: string } // auf: giro de U añadido a la mezcla (índice de AUF)
 interface Result { key: number; id: string; name: string; ms: number | null }
 // hold: se mantiene pulsado (rojo); ready: ya se puede soltar para empezar (verde), como en el cronómetro
 type Phase = "idle" | "hold" | "ready" | "running" | "done";
@@ -40,7 +41,7 @@ const GROUPS = "cf-train-groups"; // grupos elegidos en los pasos enormes: { [pa
 const OPEN_UP_TO = 80; // con más casos, los grupos de la selección empiezan cerrados
 // Sesión en curso: se recupera al volver a la página (o al abrir la app) si los casos elegidos no han cambiado
 const SESSION = "cf-train-session";
-interface Saved { puzzle: string; order: string[]; pos: number; auf: number; done: boolean; results: Result[] }
+interface Saved { puzzle: string; order: string[]; pos: number; auf: number; scr?: string; done: boolean; results: Result[] }
 function readSession(): Saved | null {
   try {
     const s = JSON.parse(localStorage.getItem(SESSION) ?? "null");
@@ -57,6 +58,33 @@ function saveEntry(key: string, all: Record<string, string[]>, id: string, list:
   if (list.length) next[id] = list; else delete next[id];
   localStorage.setItem(key, JSON.stringify(next));
   return next;
+}
+
+// Mezcla de un caso: una de las más cortas que no sea el algoritmo que se enseña al revés y, si se puede,
+// distinta de la última vez
+function pickScramble(c: TrainCase, last?: string) {
+  const all = c.scrambles ?? [];
+  const other = all.filter((x) => !c.alg || !x.a.includes(c.alg.id));
+  if (!other.length) return c.setup;
+  const len = (s: string) => s.split(" ").length;
+  const short = Math.min(...other.map((x) => len(x.s)));
+  let near = other.filter((x) => len(x.s) <= short + 2).map((x) => x.s);
+  if (near.length > 1) near = near.filter((s) => s !== last);
+  return near[Math.floor(Math.random() * near.length)];
+}
+// La mezcla con un giro de U al final, juntándolo con los giros de U con los que ya acaba
+function withAuf(scr: string, auf: number) {
+  const ws = scr.split(" ").filter(Boolean);
+  let k = auf;
+  while (ws.length && AUF.includes(ws[ws.length - 1])) k += AUF.indexOf(ws.pop()!);
+  return [...ws, AUF[k % 4]].filter(Boolean).join(" ");
+}
+
+// Si el servidor aún no manda las mezclas (una versión anterior), se quedan las del archivo fijo
+function keepScrambles(cases: TrainCase[], before?: TrainCase[]) {
+  if (!before || cases.every((c) => c.scrambles)) return cases;
+  const old = new Map(before.map((c) => [c.id, c.scrambles]));
+  return cases.map((c) => (c.scrambles ? c : { ...c, scrambles: old.get(c.id) }));
 }
 
 function shuffle<T>(xs: T[]) {
@@ -189,7 +217,7 @@ export default function Train() {
       if (f.stops.has(k)) continue;
       const [id, ...g] = k.split("\n");
       const qs = g.length ? "?" + g.map((x) => "group=" + encodeURIComponent(x)).join("&") : "";
-      f.stops.set(k, withLive<{ cases: TrainCase[] }>(`/train/${id}`, `/train/${id}${qs}`, (r) => setData((d) => ({ ...d, [k]: r.cases })), setError));
+      f.stops.set(k, withLive<{ cases: TrainCase[] }>(`/train/${id}`, `/train/${id}${qs}`, (r) => setData((d) => ({ ...d, [k]: keepScrambles(r.cases, d[k]) })), setError));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keysJoined, uid]);
@@ -271,7 +299,12 @@ export default function Train() {
   const startAt = useRef(0);
   const cube = /^\dx\d$/.test(puzzle);
 
-  const cardOf = (c: PoolCase): Card => ({ c, auf: cube && c.diagram.view === "top" ? Math.floor(Math.random() * 4) : 0 });
+  const lastScr = useRef(new Map<string, string>()); // la última mezcla de cada caso, para no repetirla
+  const cardOf = (c: PoolCase): Card => {
+    const scr = pickScramble(c, lastScr.current.get(c.id));
+    lastScr.current.set(c.id, scr);
+    return { c, auf: cube && c.diagram.view === "top" ? Math.floor(Math.random() * 4) : 0, scr };
+  };
 
   const newRound = (avoid?: string) => {
     const order = shuffle(pool);
@@ -299,7 +332,7 @@ export default function Train() {
         // Si ya se había resuelto el caso que se estaba viendo, se sigue con el siguiente
         if (saved.done && pos + 1 >= order.length) newRound(order[pos].id);
         else if (saved.done) setDeck({ order, pos: pos + 1, card: cardOf(order[pos + 1]) });
-        else setDeck({ order, pos, card: { c: order[pos], auf: saved.auf } });
+        else setDeck({ order, pos, card: { c: order[pos], auf: saved.auf, scr: saved.scr ?? pickScramble(order[pos]) } });
         setPhase("idle");
         setShown(0);
         return;
@@ -328,7 +361,7 @@ export default function Train() {
     if (restore.current || picking) return;
     if (!deck.card) { localStorage.removeItem(SESSION); return; }
     const saved: Saved = {
-      puzzle, order: deck.order.map((c) => c.id), pos: deck.pos, auf: deck.card.auf,
+      puzzle, order: deck.order.map((c) => c.id), pos: deck.pos, auf: deck.card.auf, scr: deck.card.scr,
       done: phase === "done", results: results.slice(-500),
     };
     localStorage.setItem(SESSION, JSON.stringify(saved));
@@ -452,7 +485,7 @@ export default function Train() {
   const revealed = phase === "done";
 
   // Mezcla con un giro de U al azar y la solución: deshacer ese giro y luego el del algoritmo
-  const scramble = card ? `${card.c.setup} ${AUF[card.auf]}`.trim() : "";
+  const scramble = card ? withAuf(card.scr, card.auf) : "";
   // datos al día del caso (por ejemplo, el favorito si se inicia sesión a mitad de la vuelta)
   const live = card && (data[keyOf(card.c.set)]?.find((x) => x.id === card.c.id) ?? card.c);
   const alg = live?.alg;

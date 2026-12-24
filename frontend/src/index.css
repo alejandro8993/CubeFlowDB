@@ -263,6 +263,8 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .train-sol { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .train-alg { font-size: 1.1rem; color: #eee; word-break: break-word; }
 .train-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.learned-btn { border-color: #2e7d4f; color: #3ddc84; }
+.train-note { margin: 8px 0 0; }
 .train-session h2 { font-size: 1.1rem; margin: 0 0 6px; }
 .train-session .times a { margin-left: 6px; }
 .train-bar { display: flex; align-items: baseline; gap: 12px; margin-top: 14px; }

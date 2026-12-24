@@ -38,6 +38,15 @@ const OFF = "cf-train-off"; // casos quitados de cada paso: { [paso]: [ids] } (l
 const MIX = "cf-train-mix"; // pasos que se entrenan juntos en cada puzzle: { [puzzle]: [pasos] }
 const GROUPS = "cf-train-groups"; // grupos elegidos en los pasos enormes: { [paso]: [grupos] }
 const OPEN_UP_TO = 80; // con más casos, los grupos de la selección empiezan cerrados
+// Sesión en curso: se recupera al volver a la página (o al abrir la app) si los casos elegidos no han cambiado
+const SESSION = "cf-train-session";
+interface Saved { puzzle: string; order: string[]; pos: number; auf: number; done: boolean; results: Result[] }
+function readSession(): Saved | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION) ?? "null");
+    return s && Array.isArray(s.order) && s.order.length && Array.isArray(s.results) ? s : null;
+  } catch { return null; }
+}
 
 function readAll(key: string): Record<string, string[]> {
   try { return JSON.parse(localStorage.getItem(key) ?? "{}") ?? {}; } catch { return {}; }
@@ -81,6 +90,8 @@ export default function Train() {
 
   // Selección: la de la URL o, si no hay, la última que se usó en este navegador
   const q = useMemo(() => (params.get("p") ? params : new URLSearchParams(localStorage.getItem(STORE) ?? "")), [params]);
+  // La que llega en la dirección (por ejemplo, desde "Entrenar este paso") pasa a ser la última usada
+  useEffect(() => { if (params.get("p")) localStorage.setItem(STORE, params.toString()); }, [params]);
   const puzzle = (PUZZLES.some((x) => x.id === q.get("p")) ? q.get("p") : "3x3") as PuzzleId;
   const method = methods?.find((m) => m.id === q.get("m"))
     ?? methods?.find((m) => m.sets.some((s) => s.id === q.get("s"))) ?? methods?.[0];
@@ -271,11 +282,75 @@ export default function Train() {
   };
 
   const poolKey = pool.map((c) => c.id).join(",");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => newRound(), [poolKey]);
+  const restore = useRef(readSession()); // sesión guardada, hasta que se cargan los casos y se recupera
+  const [learned, setLearned] = useState<{ id: string; set: string; name: string } | null>(null);
+  useEffect(() => {
+    const saved = restore.current;
+    if (saved) {
+      if (!mix.length || !allLoaded) return; // se espera a tener los casos de todos los pasos
+      restore.current = null;
+      const byId = new Map(pool.map((c) => [c.id, c]));
+      // Se sigue donde se dejó solo si se entrenan los mismos casos
+      if (saved.puzzle === puzzle && saved.order.length === pool.length && saved.order.every((id) => byId.has(id))) {
+        const order = saved.order.map((id) => byId.get(id)!);
+        const pos = Math.min(saved.pos, order.length - 1);
+        setResults(saved.results);
+        setPicking(false);
+        // Si ya se había resuelto el caso que se estaba viendo, se sigue con el siguiente
+        if (saved.done && pos + 1 >= order.length) newRound(order[pos].id);
+        else if (saved.done) setDeck({ order, pos: pos + 1, card: cardOf(order[pos + 1]) });
+        else setDeck({ order, pos, card: { c: order[pos], auf: saved.auf } });
+        setPhase("idle");
+        setShown(0);
+        return;
+      }
+    }
+    if (picking || !deck.order.length) { newRound(); return; }
+    // Durante el entrenamiento (un caso aprendido, o los datos del servidor) la vuelta sigue igual: se quitan
+    // los casos que ya no están y los nuevos van al final
+    const byId = new Map(pool.map((c) => [c.id, c]));
+    const kept = deck.order.filter((c) => byId.has(c.id));
+    const keptIds = new Set(kept.map((c) => c.id));
+    const order = [...kept, ...shuffle(pool.filter((c) => !keptIds.has(c.id)))].map((c) => byId.get(c.id)!);
+    const pos = deck.order.slice(0, deck.pos).filter((c) => byId.has(c.id)).length;
+    const cur = deck.card;
+    if (!order.length) { setDeck({ order: [], pos: 0, card: null }); return; }
+    if (cur && byId.has(cur.c.id)) { setDeck({ order, pos, card: { ...cur, c: byId.get(cur.c.id)! } }); return; }
+    if (pos >= order.length) { newRound(cur?.c.id); return; }
+    setDeck({ order, pos, card: cardOf(order[pos]) });
+    setPhase("idle");
+    setShown(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [poolKey, allLoaded]);
+
+  // Se guarda la sesión mientras se entrena (al elegir otros casos, al empezar se sustituye)
+  useEffect(() => {
+    if (restore.current || picking) return;
+    if (!deck.card) { localStorage.removeItem(SESSION); return; }
+    const saved: Saved = {
+      puzzle, order: deck.order.map((c) => c.id), pos: deck.pos, auf: deck.card.auf,
+      done: phase === "done", results: results.slice(-500),
+    };
+    localStorage.setItem(SESSION, JSON.stringify(saved));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deck, results, phase, picking]);
+
+  // Aprendido: se quita de los casos elegidos de su paso (se puede volver a añadir en "Cambiar casos")
+  const markLearned = () => {
+    if (!card) return;
+    const { id, set: s, name } = card.c;
+    setOffAll((a) => saveEntry(OFF, a, s, [...new Set([...(a[s] ?? []), id])]));
+    setLearned({ id, set: s, name });
+  };
+  const undoLearned = () => {
+    if (!learned) return;
+    setOffAll((a) => saveEntry(OFF, a, learned.set, (a[learned.set] ?? []).filter((x) => x !== learned.id)));
+    setLearned(null);
+  };
 
   const card = deck.card;
   const next = () => {
+    setLearned(null);
     if (!deck.order.length) return;
     if (deck.pos + 1 >= deck.order.length) { newRound(card?.c.id); return; }
     const pos = deck.pos + 1;
@@ -286,7 +361,7 @@ export default function Train() {
 
   const record = (ms: number | null) => {
     if (!card) return;
-    setResults((r) => [...r, { key: r.length, id: card.c.id, name: card.c.name, ms }]);
+    setResults((r) => [...r, { key: (r[r.length - 1]?.key ?? -1) + 1, id: card.c.id, name: card.c.name, ms }]);
   };
   const reveal = () => {
     if (phaseRef.current !== "idle") return;
@@ -395,6 +470,7 @@ export default function Train() {
   };
 
   const startTraining = () => {
+    setLearned(null);
     setPicking(false);
     newRound();
     window.scrollTo(0, 0);
@@ -552,6 +628,12 @@ export default function Train() {
         </div>
       )}
       {!picking && !allLoaded && !error && <p className="muted">{t("loading")}</p>}
+      {!picking && allLoaded && !pool.length && (
+        <p className="muted train-note">
+          {t("train.allLearned")} <button className="link" onClick={changeCases}>{t("train.change")}</button>
+          {learned && <> · <button className="link" onClick={undoLearned}>{t("train.undo")}</button></>}
+        </p>
+      )}
 
       {!picking && card && (
         <div className="train-layout">
@@ -607,8 +689,14 @@ export default function Train() {
             )}
             <div className="train-actions hide-busy">
               {phase === "idle" && <button onClick={reveal}>{t("train.reveal")}</button>}
+              {revealed && <button className="learned-btn" title={t("train.learnedHint")} onClick={markLearned}>{t("train.learned")}</button>}
               <button className="primary" onClick={next}>{t("train.next")}</button>
             </div>
+            {learned && (
+              <p className="muted small center hide-busy train-note">
+                {t("train.learnedDone", { name: td(learned.name) })} <button className="link" onClick={undoLearned}>{t("train.undo")}</button>
+              </p>
+            )}
             <p className="muted small center hide-busy">{t(useTimer ? "train.hintTimer" : "train.hintNoTimer")}</p>
           </section>
 

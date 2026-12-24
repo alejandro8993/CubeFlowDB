@@ -902,7 +902,8 @@ class TextIn(BaseModel):
 
 
 def check_text(kind: str, item_id: str, field: str) -> None:
-    if kind not in TEXT_KINDS or field not in TEXT_FIELDS or text_target(kind, item_id) is None:
+    if kind not in TEXT_KINDS or field not in TEXT_FIELDS or (kind == "group" and field != "description") \
+            or text_target(kind, item_id) is None:
         raise HTTPException(404, "Texto no encontrado")
 
 

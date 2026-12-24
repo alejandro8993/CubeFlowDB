@@ -75,6 +75,7 @@ export default function SetView({ set, group, onGroup }: Props) {
       {groups.map(([g, list]) => (
         <section key={g}>
           {(groups.length > 1 || big) && <h2 className="group-title">{td(g)} <span className="muted">({list.length})</span></h2>}
+          {set.notes?.[g] && <p className="group-note">{td(set.notes[g])}</p>}
           <div className="case-grid">
             {list.map((c) => {
               const alg = c.favorite ?? c.top;

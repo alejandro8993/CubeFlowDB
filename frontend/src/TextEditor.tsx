@@ -5,7 +5,8 @@ import { useState } from "react";
 import { api } from "./api";
 import { makeI18n, refreshTexts, useI18n } from "./i18n";
 
-export type TextKind = "method" | "set" | "case";
+// group: explicación de un grupo de casos (id "<paso>~<grupo>"), se ve en el paso y en todos sus casos
+export type TextKind = "method" | "set" | "case" | "group";
 const english = makeI18n("en").td;
 
 export function TextField({ kind, id, field, label, value, multiline, onSaved }: {

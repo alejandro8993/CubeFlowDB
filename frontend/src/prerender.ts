@@ -85,7 +85,8 @@ export function buildPages(load: Load): Page[] {
             `<p class="muted">${esc(td(m.description))}</p>${tabs}` +
             (s.description ? `<p class="muted">${esc(td(s.description))}</p>` : "") +
             [...groups].map(([g, list]) =>
-              `<h2 class="group-title">${esc(td(g))} (${list.length})</h2><ul>` +
+              `<h2 class="group-title">${esc(td(g))} (${list.length})</h2>` +
+              (s.notes?.[g] ? `<p class="muted">${esc(td(s.notes[g]))}</p>` : "") + "<ul>" +
               list.map((c) => `<li>${link(paths.case(c.id), td(c.name))}${s.count <= BIG && c.top ? ` ${code(c.top)}` : ""}</li>`).join("") +
               "</ul>"
             ).join(""),
@@ -100,6 +101,7 @@ export function buildPages(load: Load): Page[] {
               link(path, `← ${td(s.name)}`, "crumb") +
               `<h1 class="title">${esc(td(c.name))}</h1>` +
               `<p class="muted">${esc(td(c.group))}${c.description ? ` · ${esc(td(c.description))}` : ""}</p>` +
+              (c.note ? `<p class="muted">${esc(td(c.note))}</p>` : "") +
               `<p>${esc(t("case.setup"))}: <code>${esc(c.setup)}</code></p>` +
               `<h2>${esc(t("case.algs"))} (${c.algs.length})</h2><ol>` +
               sortAlgs(c.algs, "moves", null).map((a) => `<li>${code(a)} (${esc(t(countMoves(a.moves) === 1 ? "moves1" : "movesN", { n: countMoves(a.moves) }))})</li>`).join("") + "</ol><p>" +

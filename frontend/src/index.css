@@ -106,6 +106,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .search { width: 100%; max-width: 320px; padding: 9px 12px; border-radius: 8px; border: 1px solid #333; background: #151515; color: #eee; margin-bottom: 8px; box-sizing: border-box; }
 .set-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .set-tools .search { margin-bottom: 0; }
+.group-note { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid #2f5fd0; background: #0f1420; border-radius: 0 8px 8px 0; color: #c4c9d2; font-size: 0.9rem; line-height: 1.45; }
 .group-title { margin: 22px 0 8px; font-size: 1.1rem; }
 .case-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .case-card { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid #262626; border-radius: 12px; background: #121214; color: #eee; transition: border-color 0.2s; min-width: 0; }

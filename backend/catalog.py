@@ -37,7 +37,9 @@ def catalog_algs(case: dict, include_hidden: bool = False) -> list[dict]:
 
 # Textos editables (nombre y descripción de métodos, pasos y casos). Se cambian en los propios datos, así
 # todo lo que los enseña los ve cambiados; se guarda el original para poder deshacerlo.
-TEXT_KINDS = ("method", "set", "case")
+# "group": la explicación de un grupo de casos, que se ve en el paso y en todos sus casos. Su id es
+# "<paso>~<grupo>" y se guarda en el paso, en notes[<grupo>]["description"]
+TEXT_KINDS = ("method", "set", "case", "group")
 TEXT_FIELDS = ("name", "description")
 _ORIGINAL: dict[tuple[str, str, str], str] = {}
 
@@ -45,6 +47,12 @@ _ORIGINAL: dict[tuple[str, str, str], str] = {}
 def text_target(kind: str, item_id: str) -> dict | None:
     if kind == "method":
         return next((m for m in METHODS if m["id"] == item_id), None)
+    if kind == "group":
+        sid, _, group = item_id.partition("~")
+        s = SETS.get(sid)
+        if not s or group not in s["groups"]:
+            return None
+        return s.setdefault("notes", {}).setdefault(group, {})
     return (SETS if kind == "set" else CASES if kind == "case" else {}).get(item_id)
 
 
@@ -110,6 +118,10 @@ def method_info(m: dict) -> dict:
     for x in sets:  # pasos de otro método: la pestaña lleva a su página
         if SETS[x["id"]]["method"] != m["id"]:
             x["home"] = set_home(x["id"])
+    for x in sets:  # explicaciones de grupos (las vacías no se enseñan)
+        notes = {g: n["description"] for g, n in SETS[x["id"]].get("notes", {}).items() if n.get("description")}
+        if notes:
+            x["notes"] = notes
     alone = sum(1 for x in METHODS if x["puzzle"] == m["puzzle"]) == 1  # único método del cubo
     return {**{k: m[k] for k in ("id", "name", "description", "puzzle")}, "sets": sets, "alone": alone}
 
@@ -120,6 +132,11 @@ def set_info(s: dict, cases: list[dict], counts: dict[str, int], favs: dict[str,
     return {"set": s, "cases": [summary(c, counts, favs.get(c["id"]), extras.get(c["id"], ())) for c in cases]}
 
 
+def group_note(c: dict) -> str:
+    """Explicación del grupo del caso (vale para todos los casos del grupo)."""
+    return SETS[c["set"]].get("notes", {}).get(c["group"], {}).get("description", "")
+
+
 def case_info(c: dict, counts: dict[str, int], extra=(), user: dict | None = None,
               voted: set[str] = frozenset(), fav: str | None = None) -> dict:
     siblings = CASES_BY_SET[c["set"]]
@@ -128,6 +145,7 @@ def case_info(c: dict, counts: dict[str, int], extra=(), user: dict | None = Non
         **{k: c[k] for k in ("id", "name", "group", "description", "setup", "n", "mask", "diagram")},
         "set": {k: SETS[c["set"]][k] for k in ("id", "name", "puzzle", "method")},
         "algs": [{**public_alg(a, user), "votes": a["votes"], "voted": a["id"] in voted} for a in ranked(c, counts, extra)],
+        "note": group_note(c),
         "favorite": fav,
         "prev": siblings[i - 1]["id"] if i > 0 else None,
         "next": siblings[i + 1]["id"] if i + 1 < len(siblings) else None,

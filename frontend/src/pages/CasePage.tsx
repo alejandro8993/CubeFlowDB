@@ -246,6 +246,7 @@ export default function CasePage() {
         <div>
           <h1 className="title">{td(c.name)}</h1>
           <p className="muted">{td(c.group)}{c.description ? ` · ${td(c.description)}` : ""}</p>
+          {c.note && <p className="group-note">{td(c.note)}</p>}
           {user?.admin && (
             <button className="link small" onClick={() => setTextsOpen(!textsOpen)}>✎ {t(textsOpen ? "case.textsClose" : "case.texts")}</button>
           )}
@@ -257,6 +258,8 @@ export default function CasePage() {
             onSaved={(es) => setC((cur) => cur && { ...cur, name: es })} />
           <TextField kind="case" id={c.id} field="description" label={t("admin.fieldDesc")} value={c.description} multiline
             onSaved={(es) => setC((cur) => cur && { ...cur, description: es })} />
+          <TextField kind="group" id={`${c.set.id}~${c.group}`} field="description" label={t("admin.fieldNote", { group: td(c.group) })} value={c.note ?? ""} multiline
+            onSaved={(es) => setC((cur) => cur && { ...cur, note: es })} />
           <p className="muted small">{t("admin.publishNote")}</p>
         </div>
       )}

@@ -626,6 +626,11 @@ function Texts({ onChange }: { onChange: () => void }) {
               <h2>{t("admin.step")}: {td(s.name)}</h2>
               <TextField kind="set" id={s.id} field="name" label={t("admin.fieldName")} value={s.name} onSaved={saved} />
               <TextField kind="set" id={s.id} field="description" label={t("admin.fieldDesc")} value={s.description} multiline onSaved={saved} />
+              {/* Explicación de cada grupo (en los pasos con muchos grupos, solo las que ya hay; el resto, desde un caso) */}
+              {s.groups.length > 1 && s.groups.filter((g) => s.groups.length <= 15 || s.notes?.[g]).map((g) => (
+                <TextField key={g} kind="group" id={`${s.id}~${g}`} field="description" label={t("admin.fieldNote", { group: td(g) })}
+                  value={s.notes?.[g] ?? ""} multiline onSaved={saved} />
+              ))}
             </section>
           ))}
         </div>
@@ -638,7 +643,7 @@ function Texts({ onChange }: { onChange: () => void }) {
               <li key={`${e.kind}:${e.item_id}:${e.field}`}>
                 <span className="admin-alg">
                   <span className="muted small">
-                    {t(e.kind === "method" ? "admin.method" : e.kind === "set" ? "admin.step" : "admin.case")} · {e.item_id} · {t(e.field === "name" ? "admin.fieldName" : "admin.fieldDesc")}
+                    {t(e.kind === "method" ? "admin.method" : e.kind === "set" ? "admin.step" : e.kind === "group" ? "admin.group" : "admin.case")} · {e.item_id.replace("~", " · ")} · {t(e.field === "name" ? "admin.fieldName" : e.kind === "group" ? "admin.fieldNoteShort" : "admin.fieldDesc")}
                     {e.kind === "case" && <> · <Link to={paths.case(e.item_id)}>{t("admin.open")}</Link></>}
                   </span>
                   <span>{e.es}</span>

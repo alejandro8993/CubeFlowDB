@@ -621,7 +621,7 @@ export default function Train() {
       )}
       {!error && !methods && <p className="muted">{t("loading")}</p>}
 
-      {!picking && (
+      {!picking && (pool.length > 0 || !allLoaded) && (
         <div className="train-bar hide-busy">
           <span className="muted small">{mix.length > 1 ? t("train.trainingSteps", { n: pool.length, k: mix.length }) : t("train.training", { n: pool.length })}</span>
           <button className="link" onClick={changeCases}>{t("train.change")}</button>
@@ -629,10 +629,24 @@ export default function Train() {
       )}
       {!picking && !allLoaded && !error && <p className="muted">{t("loading")}</p>}
       {!picking && allLoaded && !pool.length && (
-        <p className="muted train-note">
-          {t("train.allLearned")} <button className="link" onClick={changeCases}>{t("train.change")}</button>
-          {learned && <> · <button className="link" onClick={undoLearned}>{t("train.undo")}</button></>}
-        </p>
+        <section className="train-done" role="status">
+          <svg className="done-check" viewBox="0 0 52 52" aria-hidden="true">
+            <circle cx="26" cy="26" r="24" />
+            <path d="M15 27 l8 8 l15 -17" />
+          </svg>
+          <h2>{t("train.doneTitle")}</h2>
+          <p className="muted">{t("train.doneText")}</p>
+          {results.length > 0 && (
+            <p className="muted small">
+              {t(results.length === 1 ? "train.doneStats1" : "train.doneStats", { n: results.length })}
+              {mean !== null && ` · ${t("train.mean")}: ${fmt(mean)}`}
+            </p>
+          )}
+          <div className="train-actions">
+            {learned && <button onClick={undoLearned}>{t("train.undo")}</button>}
+            <button className="primary" onClick={changeCases}>{t("train.doneNew")}</button>
+          </div>
+        </section>
       )}
 
       {!picking && card && (
@@ -697,6 +711,7 @@ export default function Train() {
                 {t("train.learnedDone", { name: td(learned.name) })} <button className="link" onClick={undoLearned}>{t("train.undo")}</button>
               </p>
             )}
+            {revealed && !learned && <p className="muted small center hide-busy">{t("train.learnedExplain")}</p>}
             <p className="muted small center hide-busy">{t(useTimer ? "train.hintTimer" : "train.hintNoTimer")}</p>
           </section>
 

@@ -265,6 +265,16 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .train-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .learned-btn { border-color: #2e7d4f; color: #3ddc84; }
 .train-note { margin: 8px 0 0; }
+.train-done { margin: 28px auto 0; max-width: 460px; padding: 28px 22px; border: 1px solid #1f5136; border-radius: 16px; background: #0d0d0f; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.train-done h2 { margin: 4px 0 0; }
+.train-done p { margin: 0; }
+.train-done .train-actions { margin-top: 8px; }
+.done-check { width: 84px; height: 84px; fill: none; stroke: #3ddc84; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; animation: done-pop 0.45s ease-out; }
+.done-check circle { fill: rgba(61, 220, 132, 0.12); }
+.done-check path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: done-draw 0.4s 0.3s ease-out forwards; }
+@keyframes done-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes done-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .done-check, .done-check path { animation: none; stroke-dashoffset: 0; } }
 .train-session h2 { font-size: 1.1rem; margin: 0 0 6px; }
 .train-session .times a { margin-left: 6px; }
 .train-bar { display: flex; align-items: baseline; gap: 12px; margin-top: 14px; }

@@ -233,7 +233,7 @@ export default function CasePage() {
   return (
     <>
       <div className="case-nav">
-        <Link to={method?.id === c.set.method ? paths.set(method, c.set.id) : paths.method(c.set.method, c.set.id)} className="crumb">← {td(c.set.name)}</Link>
+        <Link to={method?.id === c.set.method ? paths.set(method, c.set.id) : paths.method(c.set.method)} className="crumb">← {td(c.set.name)}</Link>
         <span>
           {c.prev && <Link to={paths.case(c.prev)}>{t("case.prev")}</Link>}
           {c.next && <Link to={paths.case(c.next)}>{t("case.next")}</Link>}

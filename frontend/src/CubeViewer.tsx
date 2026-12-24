@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { useColors } from "./colors";
 import { useI18n } from "./i18n";
 import { makeMirrors, readMirrors, saveMirrors } from "./mirror3d";
 import { parse, tokens, type Move } from "./moves";
-import { ALG_SCHEME, CUBE_FIT, SIM_SPEED, addLights, makeCubie, type Mask } from "./puzzleStyle";
+import { CUBE_FIT, SIM_SPEED, addLights, makeCubie, type Mask } from "./puzzleStyle";
 
 interface Props {
   n: number;        // tamaño del cubo (2-5)
@@ -83,6 +84,9 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
   const [mirrors, setMirrors] = useState(readMirrors); // caras ocultas reflejadas fuera del cubo
   const mirrorsOn = useRef(mirrors);
   const { t, td } = useI18n();
+  const colors = useColors(); // colores de arriba y delante elegidos por el usuario
+  const scheme = useRef(colors.scheme);
+  scheme.current = colors.scheme;
 
   const { moves, setupMoves, error } = useMemo(() => {
     try {
@@ -129,7 +133,7 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
         for (let y = 0; y < n; y++)
           for (let z = 0; z < n; z++) {
             if (x > 0 && x < n - 1 && y > 0 && y < n - 1 && z > 0 && z < n - 1) continue;
-            const m = makeCubie(n, x, y, z, ALG_SCHEME, mask);
+            const m = makeCubie(n, x, y, z, scheme.current, mask);
             root.add(m);
             cubies.push(m);
           }
@@ -220,7 +224,7 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
       el.removeChild(renderer.domElement);
       engine.current = null;
     };
-  }, [n, mask]);
+  }, [n, mask, colors.key]);
 
   // Coloca el caso: estado resuelto + setup, y los primeros `k` movimientos del algoritmo
   const show = (k: number) => {
@@ -238,7 +242,7 @@ export default function CubeViewer({ n, setup, alg, mask = "" }: Props) {
     setPlaying(false);
     show(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [n, mask, setup, alg]);
+  }, [n, mask, setup, alg, colors.key]);
 
   const play = async () => {
     const e = engine.current;

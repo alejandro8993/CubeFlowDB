@@ -5,6 +5,8 @@ import { countMoves, readSort, saveSort, sortAlgs, type AlgSort } from "../algso
 import { api } from "../api";
 import { useAuth } from "../AuthContext";
 import CaseDiagram from "../CaseDiagram";
+import ColorPicker from "../ColorPicker";
+import { useColors } from "../colors";
 import { fixed, withLive } from "../content";
 import CubeViewer from "../CubeViewer";
 import { useI18n } from "../i18n";
@@ -15,7 +17,13 @@ import { TextField } from "../TextEditor";
 import type { Alg, CaseDetail, Method } from "../types";
 import { useMeta } from "../useMeta";
 
-const full = (a: Alg) => `${a.pre} ${a.moves} ${a.post}`.trim();
+const AUF = ["", "U", "U2", "U'"];
+const DEG = [0, 90, 180, -90]; // U gira la capa de arriba en sentido horario visto desde arriba
+// Con el caso girado (rot giros de U), el giro previo de cada algoritmo cambia para compensarlo
+const preFor = (pre: string, rot: number) =>
+  !rot ? pre : AUF.includes(pre) ? AUF[(4 - rot + AUF.indexOf(pre)) % 4] : `${AUF[(4 - rot) % 4]} ${pre}`.trim();
+const fullAt = (a: Alg, rot: number) => `${preFor(a.pre, rot)} ${a.moves} ${a.post}`.trim();
+const full = (a: Alg) => fullAt(a, 0);
 const FIRST = 5; // algoritmos que se ven al principio; el resto, con "Mostrar más"
 
 export default function CasePage() {
@@ -35,6 +43,8 @@ export default function CasePage() {
   const [sort, setSort] = useState<AlgSort>(readSort); // orden de la lista (se recuerda en este navegador)
   const sortRef = useRef(sort);
   const [fromSolved, setFromSolved] = useState(false); // el visor crea el caso desde el cubo resuelto
+  const [rot, setRot] = useState(0); // giros de U del caso (para verlo como en tu cubo)
+  const colors = useColors();
   // Añadir un algoritmo: formulario abierto, texto escrito, si se está probando en el visor y error al comprobarlo
   const [addOpen, setAddOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -80,6 +90,7 @@ export default function CasePage() {
     setDraft("");
     setEditing(null);
     setTextsOpen(false);
+    setRot(0);
   }, [id]);
 
   if (error) return <p className="error">{td(error)}</p>;
@@ -89,8 +100,12 @@ export default function CasePage() {
   const alg = algs.find((a) => a.id === sel) ?? algs[0];
   const cube = /^\dx\d$/.test(c.set.puzzle); // los cubos NxN se ven en 3D; el resto, paso a paso en 2D
   // Lo que muestra el visor: desde el cubo resuelto, la mezcla del caso; si no, el algoritmo desde el caso
-  const start = fromSolved ? "" : c.setup;
-  const play = fromSolved ? c.setup : trial ?? (alg ? full(alg) : "");
+  // Los casos de la última capa (vista desde arriba) se pueden girar
+  const turnable = cube && c.diagram.view === "top";
+  const r = turnable ? rot : 0;
+  const setup = `${c.setup} ${AUF[r]}`.trim();
+  const start = fromSolved ? "" : setup;
+  const play = fromSolved ? setup : trial ?? (alg ? fullAt(alg, r) : "");
   // Los primeros y, si está más abajo, el que se está viendo
   const visible = algs.filter((a, i) => allAlgs || i < FIRST || a.id === alg?.id);
   const hidden = c.algs.length - visible.length;
@@ -225,7 +240,9 @@ export default function CasePage() {
         </span>
       </div>
       <div className="case-head">
-        <CaseDiagram d={c.diagram} size={c.diagram.arrows ? 150 : 110} />
+        <div className="case-diagram" style={r ? { transform: `rotate(${DEG[r]}deg)` } : undefined}>
+          <CaseDiagram d={c.diagram} size={c.diagram.arrows ? 150 : 110} />
+        </div>
         <div>
           <h1 className="title">{td(c.name)}</h1>
           <p className="muted">{td(c.group)}{c.description ? ` · ${td(c.description)}` : ""}</p>
@@ -246,6 +263,16 @@ export default function CasePage() {
 
       <div className="case-layout">
         <div>
+          {cube && (
+            <div className="view-tools above">
+              <ColorPicker />
+              {turnable && (
+                <button className="rotate-btn" onClick={() => { setRot((x) => (x + 1) % 4); setTrial(null); }} title={t("case.rotateHint")}>
+                  ↻ {t("case.rotate")}
+                </button>
+              )}
+            </div>
+          )}
           {fromSolved ? (
             <p className="trying small">
               {t("case.fromSolved")}
@@ -264,11 +291,16 @@ export default function CasePage() {
           ) : (
             <StepViewer puzzle={c.set.puzzle as SimId} setup={start} alg={play} />
           )}
-          {cube && <p className="muted small">{t("case.drag")}</p>}
+          {cube && (
+            <p className="muted small">
+              {t("case.drag", { up: t(`color.${colors.up}`).toLowerCase(), front: t(`color.${colors.front}`).toLowerCase() })}
+              {r ? ` ${t("case.rotated")}` : ""}
+            </p>
+          )}
           <div className="setup-box">
             <div>
               <span className="muted small">{t("case.setup")}</span>
-              <code>{c.setup}</code>
+              <code>{setup}</code>
             </div>
             <button className={fromSolved ? "on" : ""} aria-pressed={fromSolved} onClick={() => setFromSolved(!fromSolved)}>
               {fromSolved ? t("case.setupBack") : t("case.setupPlay")}
@@ -300,7 +332,7 @@ export default function CasePage() {
             {visible.map((a) => (
               <li key={a.id} className={!fromSolved && trial === null && a.id === alg?.id ? "active" : ""}>
                 <button className="alg-text" onClick={() => pick(a)} title={t("case.show")}>
-                  {a.pre && <span className="auf">({a.pre}) </span>}
+                  {preFor(a.pre, r) && <span className="auf">({preFor(a.pre, r)}) </span>}
                   {a.moves}
                   <small className="alg-by">
                     {t(countMoves(a.moves) === 1 ? "moves1" : "movesN", { n: countMoves(a.moves) })}

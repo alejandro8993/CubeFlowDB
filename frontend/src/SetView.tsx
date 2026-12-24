@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { countMoves } from "./algsort";
 import { useAuth } from "./AuthContext";
 import CaseDiagram from "./CaseDiagram";
+import ColorPicker from "./ColorPicker";
 import { withLive } from "./content";
 import { useI18n } from "./i18n";
 import { paths } from "./seo";
@@ -64,7 +65,11 @@ export default function SetView({ set, group, onGroup }: Props) {
           ))}
         </div>
       )}
-      <input className="search" placeholder={t("set.search")} value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="set-tools">
+        <input className="search" placeholder={t("set.search")} value={q} onChange={(e) => setQ(e.target.value)} />
+        {/* Los cubos: elegir los colores de arriba y delante */}
+        {cases?.some((c) => ["top", "iso", "cube3"].includes(c.diagram.view)) && <ColorPicker />}
+      </div>
       {error && <p className="error">{td(error)}</p>}
       {!cases && !error && <p className="muted">{t("loading")}</p>}
       {groups.map(([g, list]) => (

@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useMemo } from "react";
+import { useColors } from "./colors";
 import { LETTER_COLORS, hex, seam, shades } from "./puzzleStyle";
 import { draw } from "./sim";
 
@@ -215,8 +216,11 @@ export function Net({ view, s, size = 120, fluid = false }: { view: string; s: s
   );
 }
 
+// Los casos de los cubos se pintan con los colores que ha elegido el usuario (colors.ts)
 export default function CaseDiagram({ d, size = 120 }: { d: Diagram; size?: number }) {
-  if (d.s !== undefined) return <Net view={d.view} s={d.s} size={size} />;
-  const c = d as CubeDiagram;
+  const { recolor } = useColors();
+  if (d.s !== undefined) return <Net view={d.view} s={d.view === "cube3" ? recolor(d.s) : d.s} size={size} />;
+  const k = (x?: string) => (x === undefined ? x : recolor(x));
+  const c = { ...d, u: k(d.u), f: k(d.f), r: k(d.r), b: k(d.b), l: k(d.l) } as CubeDiagram;
   return d.view === "iso" ? <Iso d={c} size={size} /> : <Top d={c} size={size} />;
 }
